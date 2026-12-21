@@ -1,0 +1,6 @@
+.map-stage .map-token{width:max(18px,calc(var(--token-grid-cell,45px)*var(--token-squares,1)));height:max(18px,calc(var(--token-grid-cell,45px)*var(--token-squares,1)));font-size:clamp(10px,1.2vw,15px)}
+.map-stage .map-token-name{top:calc(100% + 5px)}
+.map-stage.viewer .map-token.owned-token{pointer-events:auto;cursor:grab}
+.map-stage.viewer .map-token.owned-token.dragging{cursor:grabbing}
+.map-stage.tool-active .map-token.owned-token{cursor:grab}
+.map-stage .map-token:focus-visible{outline:3px solid #fff;outline-offset:3px}

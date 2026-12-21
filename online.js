@@ -165,8 +165,11 @@ async function flushSave() {
   const before = new Map((onlineBaseline?.characters || []).map(c => [c.id, JSON.stringify(c)]));
   const changedCharacterIds = snapshot.characters.filter(c => before.get(c.id) !== JSON.stringify(c)).map(c => c.id);
   for (const c of onlineBaseline?.characters || []) if (!snapshot.characters.some(x => x.id === c.id)) changedCharacterIds.push(c.id);
+  const beforeTokens = new Map((onlineBaseline?.tokens || []).map(t => [t.id, JSON.stringify(t)]));
+  const changedTokenIds = snapshot.tokens.filter(t => beforeTokens.get(t.id) !== JSON.stringify(t)).map(t => t.id);
+  for (const t of onlineBaseline?.tokens || []) if (!snapshot.tokens.some(x => x.id === t.id)) changedTokenIds.push(t.id);
   try {
-    const result = await api('rooms/' + encodeURIComponent(onlineInvite), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: snapshot, baseRevision: onlineRevision, changedCharacterIds }) });
+    const result = await api('rooms/' + encodeURIComponent(onlineInvite), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: snapshot, baseRevision: onlineRevision, changedCharacterIds, changedTokenIds }) });
     onlineRevision = result.revision; onlineBaseline = structuredClone(result.state); savedGeneration = generation;
     if (saveGeneration === generation) { state = result.state; saveLabel('● Salvo na web'); if ($('#modalRoot')?.hidden && !document.activeElement?.matches('input,textarea')) render(); }
   } catch (error) { saveLabel('● Falha ao salvar na web'); toast(error.message); setTimeout(flushSave, 5000); }

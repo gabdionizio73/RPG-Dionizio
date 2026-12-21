@@ -129,6 +129,7 @@ function mapMarks(){state.room.mapMarks ||= {};return state.room.mapMarks}
 function renderMapGrid(stage){
   const svg=$('#mapGrid');if(!svg)return;
   const content=mapContentRect(stage),width=content.width,height=content.height,cell=width/GRID_COLUMNS;
+  stage.style.setProperty('--token-grid-cell',cell+'px');
   const paths=[];
   for(let x=cell;x<width;x+=cell)paths.push(`M ${fixed(x)} 0 V ${height}`);
   for(let y=cell;y<height;y+=cell)paths.push(`M 0 ${fixed(y)} H ${width}`);
@@ -194,7 +195,7 @@ const tableBeforeSessionTools=renderTable;
 renderTable=function(){
   let html=tableBeforeSessionTools();
   if(role==='jogador'&&state.room.mapHidden)return html;
-  const toolbar=`<div class="map-toolbox" aria-label="Ferramentas do mapa">${toolButton('move','Mover',true)}${toolButton('line','Linha')}${toolButton('cone','Cone')}${toolButton('radius','Raio')}${toolButton('pencil','✎ Grifar',true)}${toolButton('finger','👆 Apontar')}<button class="plain-button" id="clearMeasure" type="button">Limpar régua</button>${role==='mestre'?'<button class="plain-button" id="undoMapMark" type="button">Desfazer grifo</button><button class="plain-button" id="clearMapMarks" type="button">Limpar grifos</button>':''}<output id="measureResult">1 quadrado = 1,5 m</output></div>`;
+  const toolbar=`<div class="map-toolbox" aria-label="Ferramentas do mapa">${toolButton('move','Mover')}${toolButton('line','Linha')}${toolButton('cone','Cone')}${toolButton('radius','Raio')}${toolButton('pencil','✎ Grifar',true)}${toolButton('finger','👆 Apontar')}<button class="plain-button" id="clearMeasure" type="button">Limpar régua</button>${role==='mestre'?'<button class="plain-button" id="undoMapMark" type="button">Desfazer grifo</button><button class="plain-button" id="clearMapMarks" type="button">Limpar grifos</button>':''}<output id="measureResult">1 quadrado = 1,5 m</output></div>`;
   html=html.replace('<div class="map-footer">',toolbar+'<div class="map-footer">');
   if(html.includes('class="map-surface'))html=html.replace('<div class="map-decor"></div>','<div class="map-decor"></div><svg id="mapGrid" class="map-grid" aria-hidden="true"></svg><svg id="mapDrawings" class="map-drawings" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg><div id="mapPings" class="map-pings" aria-live="polite"></div>');
   return html;
@@ -214,7 +215,7 @@ function bindMapTools(){
   renderMapMarks();
   renderMapPings();
   const choose=value=>{activeMapTool=value;document.querySelectorAll('[data-map-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mapTool===value)));stage.classList.toggle('tool-active',value!=='move');stage.classList.toggle('measuring',['line','cone','radius'].includes(value));$('#measureOverlay').innerHTML='';$('#measureResult').textContent='1 quadrado = 1,5 m';renderMapPings()};
-  if(role!=='mestre'&&(activeMapTool==='pencil'||activeMapTool==='move'))activeMapTool='line';
+  if(role!=='mestre'&&activeMapTool==='pencil')activeMapTool='move';
   choose(activeMapTool);
   document.querySelectorAll('[data-map-tool]').forEach(button=>button.onclick=()=>{
     if(button.dataset.mapTool==='finger'&&activeMapTool==='finger'){
@@ -232,6 +233,7 @@ function bindMapTools(){
     $('#clearMapMarks').onclick=()=>{if(!confirm('Limpar todos os grifos deste mapa?'))return;mapMarks()[state.room.map]=[];renderMapMarks();save()};
   }
   stage.addEventListener('pointerdown',event=>{
+    if(event.target.closest('.owned-token'))return;
     if(activeMapTool==='move'||event.button!==0)return;
     event.preventDefault();event.stopPropagation();
     const kind=activeMapTool;
