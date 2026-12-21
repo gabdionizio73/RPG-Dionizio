@@ -31,12 +31,12 @@ openSheet=function(characterId){
   form.insertAdjacentHTML('beforeend',`${extraSection('inventory','Inventário','Registre cada item, quantidade e finalidade.',extra.inventory)}${extraSection('weapons','Armas','Dano como 1d8+2; o bônus de ataque é usado nas rolagens.',extra.weapons)}${extraSection('talents','Talentos e poderes','Anote o nível em que o personagem obteve cada escolha.',extra.talents)}${extraSection('levelHistory','Progressão por nível','Um histórico do que foi escolhido em cada nível.',extra.levelHistory)}<div class="sheet-section"><h3>Dinheiro</h3><div class="form-grid"><div class="field"><label for="moneyTibares">Tibares</label><input id="moneyTibares" type="number" min="0" step="0.01" value="${extra.money.tibares}"></div><div class="field"><label for="moneyNotes">Anotações de gastos e recompensas</label><input id="moneyNotes" maxlength="180" value="${esc(extra.money.notes)}" placeholder="Ex.: recompensa da missão"></div></div></div>`);
   form.querySelectorAll('[data-add-extra]').forEach(button=>button.onclick=()=>{const list=form.querySelector(`[data-extra-list="${button.dataset.addExtra}"]`);if(list.children.length>=40)return toast('Limite de 40 registros por seção.');list.insertAdjacentHTML('beforeend',extraRow(button.dataset.addExtra));});
   form.onclick=e=>{if(e.target.classList.contains('remove-extra'))e.target.closest('.extra-row').remove()};
-  $('#saveSheet').onclick=()=>{
+  $('#saveSheet').onclick=async()=>{
     if(!form.reportValidity())return;
     const data={...readSheet(form,c.id),...collectExtras(form)};
     data.portrait=form.querySelector('#characterPreview img')?.src||'';
     data.dead=role==='mestre' ? Boolean(form.querySelector('#sheetDead')?.checked) : Boolean(existing?.dead);
-    if(isGuest){if(!sendGuest({type:'character-save',character:data}))return toast('A conexão com o mestre foi perdida.');closeModal();toast('Ficha enviada ao mestre.');return}
+    if(isGuest){const button=$('#saveSheet');button.disabled=true;try{await sendGuestAsync({type:'character-save',character:data});closeModal();render();toast('Ficha salva na web.')}catch(error){button.disabled=false;toast(error.message)}return}
     if(role==='mestre')data.ownerUsername=$('#sheetOwner')?.value||undefined;
     if(existing)Object.assign(existing,data);else state.characters.push(data);
     save();closeModal();render();toast('Ficha salva.');

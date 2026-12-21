@@ -29,8 +29,7 @@ function refreshSharedNotes(){
 }
 function publishSharedNotes(){
   if(isGuest)return;
-  try{localStorage.setItem(KEY,JSON.stringify(state));$('#saveStatus').textContent='● Salvo neste navegador'}catch{return toast('Não foi possível salvar as anotações. Exporte um backup.')}
-  hostConnections.forEach(conn=>{if(conn.open&&conn.userName)conn.send({type:'shared-notes',notes:sessionNotes()})});
+  save();
   refreshSharedNotes();
 }
 function handleGuestNote(conn,message){
@@ -172,7 +171,7 @@ function clearOwnMapPing(){
   const mapId=state.room.map,author=isGuest?loginName:null;
   clearMapPings(mapId,author);
   if(isGuest)sendGuest({type:'map-ping-clear'});
-  else hostConnections.forEach(conn=>{if(conn.open&&conn.userName)conn.send({type:'map-ping-clear',map:mapId,author:null})});
+  else {state.mapPings=[];save()}
 }
 function handleGuestPingClear(conn){
   clearMapPings(state.room.map,conn.userName);
@@ -188,7 +187,7 @@ function sendMapPing(point){
   const ping={map:state.room.map,x:fixed(point.x),y:fixed(point.y),author:isGuest?loginName:'Mestre'};
   showMapPing(ping);
   if(isGuest)sendGuest({type:'map-ping',ping});
-  else hostConnections.forEach(conn=>{if(conn.open&&conn.userName)conn.send({type:'map-ping',ping})});
+  else {state.mapPings ||= [];state.mapPings.push(ping);state.mapPings=state.mapPings.slice(-20);save()}
 }
 function toolButton(value,label,masterOnly=false){return masterOnly&&role!=='mestre'?'':`<button class="button button-outline map-tool" type="button" data-map-tool="${value}" aria-pressed="${activeMapTool===value}">${label}</button>`}
 const tableBeforeSessionTools=renderTable;
