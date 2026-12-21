@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121820">
+  <meta name="description" content="Mesa virtual de RPG com mapas, fichas editáveis e ferramentas para mestre e jogadores.">
+  <title>Crônicas de Arton — Mesa de RPG</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="enhancements.css">
+  <link rel="stylesheet" href="session-tools.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <aside class="sidebar" aria-label="Navegação principal">
+      <a class="brand" href="#mesa" aria-label="Crônicas de Arton, ir para a mesa"><span class="brand-mark">✦</span><span><strong>CRÔNICAS</strong><small>DE ARTON</small><small class="brand-credit">Por Gabriel Dionizio</small></span></a>
+      <div class="sidebar-label">SUA CAMPANHA</div>
+      <nav class="main-nav" aria-label="Seções">
+        <button type="button" class="nav-item active" data-view="mesa"><span class="nav-icon">▦</span>Mesa virtual</button>
+        <button type="button" class="nav-item" data-view="fichas"><span class="nav-icon">♙</span>Personagens</button>
+        <button type="button" class="nav-item master-only" data-view="criaturas"><span class="nav-icon">♜</span>Criaturas</button>
+        <button type="button" class="nav-item master-only" data-view="mapas"><span class="nav-icon">▧</span>Biblioteca de mapas</button>
+        <button type="button" class="nav-item" data-view="guia"><span class="nav-icon">◇</span>Guia de criação</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-info"><span class="info-icon">ⓘ</span><span id="connectionLabel">Campanha local<br><small>Abra Convites para hospedar</small></span></div>
+        <button id="exportBtn" type="button" class="sidebar-action">↧ <span>Exportar campanha</span></button>
+        <button id="importBtn" type="button" class="sidebar-action">↥ <span>Importar campanha</span></button>
+        <input id="importFile" type="file" accept="application/json,.json" hidden>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Campanha</span><span class="slash">/</span><strong id="campaignTitle">A Queda da Estrela</strong></div>
+        <div class="top-actions">
+          <span id="saveStatus" class="save-status">● Salvo neste navegador</span>
+          <button id="roleButton" type="button" class="role-switch" title="Alternar visualização local"><span class="role-dot"></span><span id="roleText">Visão do mestre</span><span class="chevron">⌄</span></button>
+          <button id="inviteButton" type="button" class="button button-gold">＋ Convidar jogador</button>
+        </div>
+      </header>
+
+      <main id="mainContent"></main>
+    </div>
+  </div>
+
+  <div id="modalRoot" class="modal-root" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="features.js" defer></script>
+  <script src="character-extras.js" defer></script>
+  <script src="live.js" defer></script>
+  <script src="map-controls.js" defer></script>
+  <script src="spells.js" defer></script>
+  <script src="map-creator.js" defer></script>
+  <script src="session-tools.js" defer></script>
+</body>
+</html>
