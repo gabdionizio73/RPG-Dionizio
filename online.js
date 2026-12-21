@@ -12,6 +12,9 @@ let saveGeneration = 0;
 let savedGeneration = 0;
 let saving = false;
 let saveTimer = null;
+let onlinePeople = [];
+let presenceTimer = null;
+let presenceBusy = false;
 const apiOrigin = window.ARTON_API_ORIGIN || '';
 const tokenKey = 'arton-web-session';
 window.guestConnected = false;
@@ -81,6 +84,7 @@ function useRoom(result, expectedRole) {
   state = result.state;
   role = result.role || expectedRole;
   onlineReady = true;
+  onlinePeople = [];
   showWelcome = false;
   if (role === 'jogador') { loginName = onlineUser.email; window.ownedIds = new Set(state.characters.map(c => c.id)); window.guestConnected = true; }
   else localStorage.setItem('arton-active-invite', onlineInvite);
@@ -89,7 +93,35 @@ function useRoom(result, expectedRole) {
   render();
   applyOnlinePings();
   startPolling();
+  startPresence();
 }
+function renderOnlinePresence() {
+  if (!onlinePeople.length) return '<div class="presence-empty">Ninguém ativo no momento.</div>';
+  return onlinePeople.map(person => `<div class="presence-person"><span class="presence-dot" aria-label="Online"></span><span class="presence-name">${esc(person.name)}</span><small>${person.role === 'mestre' ? 'Mestre' : 'Jogador'}${person.id === onlineUser?.id ? ' · você' : ''}</small></div>`).join('');
+}
+function updatePresenceView() {
+  const list = $('#presenceList');
+  if (list) list.innerHTML = renderOnlinePresence();
+  const count = $('#presenceCount');
+  if (count) count.textContent = onlinePeople.length ? `(${onlinePeople.length} online)` : '';
+}
+async function refreshPresence(heartbeat = false) {
+  if (!onlineReady || !onlineUser || document.hidden || presenceBusy) return;
+  presenceBusy = true;
+  const invite = onlineInvite;
+  try {
+    const result = await api('rooms/' + encodeURIComponent(invite) + '/presence', heartbeat ? { method: 'POST' } : {});
+    if (onlineReady && invite === onlineInvite) { onlinePeople = result.people || []; updatePresenceView(); }
+  } catch { /* A lista será tentada novamente; salvar a campanha continua independente. */ }
+  finally { presenceBusy = false; }
+}
+function startPresence() {
+  clearInterval(presenceTimer);
+  refreshPresence(true);
+  let ticks = 0;
+  presenceTimer = setInterval(() => { if (document.hidden || !onlineReady) return; ticks++; refreshPresence(ticks % 2 === 0); }, 10000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && onlineReady) refreshPresence(true); });
 function applyOnlinePings() {
   if (typeof clearMapPings !== 'function' || typeof showMapPing !== 'function') return;
   clearMapPings(state.room.map, null);
@@ -182,7 +214,7 @@ openRoomSettings = function () {
   modal('Configurar campanha', `<div class="field"><label for="roomName">Nome da campanha</label><input id="roomName" maxlength="80" value="${esc(state.room.name)}"></div><div class="field"><label for="roomDescription">Descrição</label><textarea id="roomDescription">${esc(state.room.description || '')}</textarea></div><button class="plain-button" id="allCampaigns" type="button">Ver minhas campanhas</button>`, '<button class="button button-outline" id="cancelRoom">Cancelar</button><button class="button button-gold" id="saveRoom">Salvar</button>');
   $('#cancelRoom').onclick = closeModal;
   $('#saveRoom').onclick = () => { state.room.name = $('#roomName').value.trim() || 'Campanha sem nome'; state.room.description = $('#roomDescription').value; save(); closeModal(); render(); };
-  $('#allCampaigns').onclick = async () => { closeModal(); if (saveGeneration !== savedGeneration) await flushSave(); const result = await api('campaigns'); onlineCampaigns = result.campaigns || []; onlineReady = false; onlineScreen = 'campaigns'; render(); };
+  $('#allCampaigns').onclick = async () => { closeModal(); if (saveGeneration !== savedGeneration) await flushSave(); const result = await api('campaigns'); onlineCampaigns = result.campaigns || []; onlineReady = false; onlinePeople = []; clearInterval(presenceTimer); onlineScreen = 'campaigns'; render(); };
 };
 function broadcastCamera() { window.onlineSave?.(); }
 rollDice = function () {

@@ -1,0 +1,8 @@
+.presence-card{padding:16px}
+.presence-card h2{font-size:14px;margin:0 0 12px;color:#ebedeb}
+.presence-card h2 span{font-size:12px;font-weight:500;color:#91a0a9}
+.presence-person{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid #2b353e;min-width:0}
+.presence-dot{flex:none;width:9px;height:9px;border-radius:50%;background:#78d99a;box-shadow:0 0 0 3px #78d99a24}
+.presence-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:14px}
+.presence-person small{margin-left:auto;color:#9cadb3;font-size:12px;white-space:nowrap}
+.presence-empty{color:#9cadb3;font-size:13px;padding:6px 0}
