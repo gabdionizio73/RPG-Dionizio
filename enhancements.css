@@ -199,6 +199,12 @@
 .combat-row strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .combat-row input{width:62px;background:#111920;border:1px solid #495762;border-radius:6px;color:#fff;padding:5px;text-align:center}
 .combat-row.current-turn{background:#5d493044;border-left:3px solid #e1ba72}
+.combat-row.gold-combat strong{color:#ffd56f;text-shadow:0 0 10px #e8ac48a8}
+.roll-entry.gold-roll{background:linear-gradient(90deg,#76541d66,transparent);border-left:3px solid #e8bf64;padding-left:9px}
+.roll-entry.gold-roll strong,.roll-entry.gold-roll b{color:#ffdb7f;text-shadow:0 0 9px #f0ad4599}
+.map-token.active-turn-token{z-index:8;outline:3px solid #ffd577;outline-offset:3px;animation:active-turn-glow 1.3s ease-in-out infinite}
+@keyframes active-turn-glow{0%,100%{box-shadow:0 0 0 4px #ffd57788,0 0 15px #ffcb69aa}50%{box-shadow:0 0 0 12px #ffd57700,0 0 28px #ffcb69}}
+@media(prefers-reduced-motion:reduce){.map-token.active-turn-token{animation:none}}
 .combat-row.dead-combat{opacity:.6}
 .combat-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
 .combat-actions .button{flex:1 1 130px}

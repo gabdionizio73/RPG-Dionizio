@@ -4,7 +4,7 @@ function sanitizeExtras(raw={}){
   const rows=(key,fields)=>Array.isArray(raw[key])?raw[key].slice(0,40).map(item=>Object.fromEntries(fields.map(([name,limit])=>[name,cleanText(item?.[name],limit)]))).filter(item=>item.name||item.choice):[];
   return {
     inventory:rows('inventory',[['name',80],['quantity',12],['description',180]]),
-    weapons:rows('weapons',[['name',80],['damage',60],['bonus',8],['type',12],['attackMod',8],['damageMod',8],['notes',160]]),
+    weapons:rows('weapons',[['name',80],['damage',60],['bonus',8],['type',12],['attackMod',8],['damageMod',8],['criticalMargin',2],['criticalMultiplier',2],['notes',160]]),
     talents:rows('talents',[['name',80],['level',4],['description',180]]),
     levelHistory:rows('levelHistory',[['level',4],['choice',100],['notes',180]]),
     baseAttack:Math.max(-100,Math.min(100,num(raw.baseAttack))),
@@ -14,11 +14,11 @@ function sanitizeExtras(raw={}){
 function extraRow(kind,item={}){
   const fields={
     inventory:[['name','Item','Ex.: Poção de cura'],['quantity','Qtd.','1'],['description','Descrição / uso','O que faz e onde está']],
-    weapons:[['name','Arma','Ex.: Espada longa'],['damage','Dado de dano','Ex.: 1d8'],['type','Tipo: corpo ou distância','corpo'],['attackMod','Ajuste ataque','Ex.: -2'],['damageMod','Ajuste dano','Ex.: +4'],['notes','Detalhes','Alcance, tipo, efeitos']],
+    weapons:[['name','Arma','Ex.: Espada longa'],['damage','Dado de dano','Ex.: 1d8'],['type','Tipo: corpo ou distância','corpo'],['attackMod','Ajuste ataque','Ex.: -2'],['damageMod','Ajuste dano','Ex.: +4'],['criticalMargin','Crítico a partir de','20'],['criticalMultiplier','Multiplicador do crítico','2'],['notes','Detalhes','Alcance, tipo, efeitos']],
     talents:[['name','Talento','Nome do talento'],['level','Nível','Ex.: 3'],['description','Efeito / origem','Resumo da escolha']],
     levelHistory:[['level','Nível','Ex.: 2'],['choice','Escolha','Classe, talento ou habilidade'],['notes','Observações','O que mudou na ficha']]
   }[kind];
-  return `<div class="extra-row" data-extra-row="${kind}">${fields.map(([key,label,placeholder])=>`<label><span>${label}</span>${kind==='weapons'&&key==='type'?`<select data-field="type"><option value="melee" ${item.type!=='ranged'?'selected':''}>Corpo a corpo</option><option value="ranged" ${item.type==='ranged'?'selected':''}>À distância</option></select>`:`<input data-field="${key}" maxlength="${key==='description'||key==='notes'?180:100}" value="${esc(item[key]||'')}" placeholder="${esc(placeholder)}">`}</label>`).join('')}${kind==='weapons'&&item.bonus?`<input type="hidden" data-field="bonus" value="${esc(item.bonus)}"><small class="field-help">Bônus antigo: ${esc(item.bonus)}. Confira o BBA e os ajustes da arma.</small>`:''}<button class="plain-button remove-extra" type="button" aria-label="Remover linha">Remover</button></div>`;
+  return `<div class="extra-row" data-extra-row="${kind}">${fields.map(([key,label,placeholder])=>`<label><span>${label}</span>${kind==='weapons'&&key==='type'?`<select data-field="type"><option value="melee" ${item.type!=='ranged'?'selected':''}>Corpo a corpo</option><option value="ranged" ${item.type==='ranged'?'selected':''}>À distância</option></select>`:`<input data-field="${key}" maxlength="${key==='description'||key==='notes'?180:100}" value="${esc(item[key]||({criticalMargin:'20',criticalMultiplier:'2'}[key]||''))}" placeholder="${esc(placeholder)}">`}</label>`).join('')}${kind==='weapons'&&item.bonus?`<input type="hidden" data-field="bonus" value="${esc(item.bonus)}"><small class="field-help">Bônus antigo: ${esc(item.bonus)}. Confira o BBA e os ajustes da arma.</small>`:''}<button class="plain-button remove-extra" type="button" aria-label="Remover linha">Remover</button></div>`;
 }
 function extraSection(kind,title,description,items){return `<div class="sheet-section extra-section"><div class="extra-heading"><div><h3>${title}</h3><p class="field-help">${description}</p></div><button class="button button-outline" type="button" data-add-extra="${kind}">+ Adicionar</button></div><div class="extra-list" data-extra-list="${kind}">${items.map(item=>extraRow(kind,item)).join('')}</div></div>`}
 function collectExtras(form){
