@@ -20,7 +20,7 @@ renderMaps = function(){
 };
 
 function mapCamera(){
-  const raw=state.room.camera||{};
+  const raw=(isGuest?window.personalMapCamera:state.room.camera)||{};
   const scale=mapZoomScale(num(raw.scale,1));
   const limit=activeMap().id==='arton'?Math.max(4,(scale+1)/2):4;
   return {scale,x:Math.max(-limit,Math.min(limit,num(raw.x))),y:Math.max(-limit,Math.min(limit,num(raw.y)))};
@@ -30,6 +30,7 @@ function mapZoomScale(value){
   return Math.max(.5,activeMap().id==='arton'?value:Math.min(4,value));
 }
 function applyRemoteMapCamera(raw,mapId){
+  return; // A câmera recebida não altera a visão individual.
   if(!isGuest||mapId!==state.room.map||!raw||typeof raw!=='object')return;
   if(![raw.scale,raw.x,raw.y].every(Number.isFinite))return;
   state.room.camera={scale:raw.scale,x:raw.x,y:raw.y};
@@ -49,7 +50,7 @@ renderTable = function(){
     <div class="table-layout"><section class="card map-main-card ${window.mapExpanded?'map-card-expanded':''}"><div class="card-header"><div><h2>${esc(mapName)}</h2><span class="card-subtle">${esc(map.kind)} · ${master?'Visão controlada pelo mestre':'Visão da mesa'}</span></div>
     <div class="map-toolbar">${master?`<button class="icon-button" id="hideMap" title="${state.room.mapHidden?'Mostrar mapa ao jogador':'Ocultar mapa do jogador'}" aria-label="${state.room.mapHidden?'Mostrar mapa ao jogador':'Ocultar mapa do jogador'}">${state.room.mapHidden?'◉':'◎'}</button><select class="select" id="mapSelect" aria-label="Selecionar mapa">${MAPS.filter(m=>!state.room.deletedMaps?.includes(m.id)&&(m.id!=='created'||state.room.createdMap?.data)).map(m=>`<option value="${m.id}" ${m.id===map.id?'selected':''}>${esc(m.id==='created'?state.room.createdMap?.name||m.name:m.name)}</option>`).join('')}</select>`:''}<button type="button" class="icon-button" id="expandMap" aria-label="${window.mapExpanded?'Reduzir mapa':'Ampliar mapa'}" title="${window.mapExpanded?'Reduzir mapa':'Ampliar mapa'}">${window.mapExpanded?'↙':'⛶'}</button></div></div>
     <div class="map-stage ${hidden?'unrevealed':'navigable'} ${master?'master':'viewer'} ${map.id==='arton'&&!state.room.customMap?'arton-original':''}" id="mapStage" aria-label="Mapa da mesa">${hidden?'<div class="map-caption">O mestre ainda não revelou o mapa.</div>':`<div class="map-surface ${map.id}">${picture}<div class="map-decor"></div>${state.tokens.map(t=>renderToken(t)).join('')}</div><div class="map-caption">${esc(mapName)}</div>`}</div>
-    ${master?`<div class="map-navigation" aria-label="Controles do mapa"><div class="map-zoom"><button type="button" class="icon-button" id="zoomOut" aria-label="Diminuir zoom" title="Diminuir zoom">−</button><output id="zoomLabel">100%</output><button type="button" class="icon-button" id="zoomIn" aria-label="Aumentar zoom" title="Aumentar zoom">+</button><button type="button" class="button button-outline" id="resetMap">Centralizar</button></div><div class="map-directions"><button type="button" class="icon-button" data-pan="up" aria-label="Mover mapa para cima">↑</button><button type="button" class="icon-button" data-pan="left" aria-label="Mover mapa para a esquerda">←</button><button type="button" class="icon-button" data-pan="down" aria-label="Mover mapa para baixo">↓</button><button type="button" class="icon-button" data-pan="right" aria-label="Mover mapa para a direita">→</button></div></div>`:''}
+    <div class="map-navigation" aria-label="Controles do mapa"><div class="map-zoom"><button type="button" class="icon-button" id="zoomOut" aria-label="Diminuir zoom" title="Diminuir zoom">−</button><output id="zoomLabel">100%</output><button type="button" class="icon-button" id="zoomIn" aria-label="Aumentar zoom" title="Aumentar zoom">+</button><button type="button" class="button button-outline" id="resetMap">Centralizar</button></div><div class="map-directions"><button type="button" class="icon-button" data-pan="up" aria-label="Mover mapa para cima">↑</button><button type="button" class="icon-button" data-pan="left" aria-label="Mover mapa para a esquerda">←</button><button type="button" class="icon-button" data-pan="down" aria-label="Mover mapa para baixo">↓</button><button type="button" class="icon-button" data-pan="right" aria-label="Mover mapa para a direita">→</button></div></div>
     <div class="map-footer"><span><strong>${state.tokens.length}</strong> marcadores na cena ${master&&state.room.mapHidden?' · mapa oculto para jogadores':''}</span><div class="footer-tools">${master?'<button class="plain-button" id="addToken">+ Adicionar marcador</button><button class="plain-button" id="clearTokens">Limpar cena</button>':''}</div></div></section>
     <div class="side-stack"><section class="card"><div class="tabs"><button class="tab ${panelTab==='grupo'?'active':''}" data-panel="grupo">Grupo</button><button class="tab ${panelTab==='registro'?'active':''}" data-panel="registro">Registro</button><button class="tab ${panelTab==='notas'?'active':''}" data-panel="notas">Notas</button></div><div class="panel-body">${renderPanel()}</div></section><section class="card dice-card"><h2>⚄ Rolagem rápida</h2><div class="dice-line"><select class="select" id="diceSelect" aria-label="Tipo de dado"><option>d4</option><option>d6</option><option>d8</option><option selected>d20</option><option>d12</option><option>d100</option></select><button class="button button-gold" id="rollDice">Rolar dado</button></div><div class="dice-result" id="diceResult">Escolha um dado e faça sua rolagem.</div></section>${master?'<div class="note-box"><strong>Dica do mestre</strong><br>Arraste uma área livre do mapa para deslocá-lo; arraste um marcador para movê-lo.</div>':''}</div></div></div>`;
 };
@@ -87,7 +88,7 @@ function bindMapControls(){
     if(typeof scaleMapPings==='function')scaleMapPings(camera.scale);
     const label=$('#zoomLabel');if(label)label.textContent=Math.round(camera.scale*100)+'%';
   };
-  const persist=()=>{if(role!=='mestre')return;state.room.camera={...camera};save()};
+  const persist=()=>{if(isGuest){window.personalMapCamera={...camera};return}state.room.camera={...camera};save()};
   apply();
   const image=surface.querySelector('.map-image');
   if(image&&activeMap().id==='arton'&&!state.room.customMap){
@@ -97,7 +98,7 @@ function bindMapControls(){
   }
   const expand=$('#expandMap');if(expand)expand.onclick=()=>{window.mapExpanded=!window.mapExpanded;stage.closest('.map-main-card').classList.toggle('map-card-expanded',window.mapExpanded);document.body.classList.toggle('map-is-expanded',window.mapExpanded);expand.textContent=window.mapExpanded?'↙':'⛶';expand.setAttribute('aria-label',window.mapExpanded?'Reduzir mapa':'Ampliar mapa');};
   document.body.classList.toggle('map-is-expanded',Boolean(window.mapExpanded));
-  if(role!=='mestre')return;
+  if(role!=='mestre' && !isGuest)return;
   const zoom=(factor,point)=>{
     const next=mapZoomScale(Math.round(camera.scale*factor*100)/100);
     if(next===null||next===camera.scale)return;
@@ -118,7 +119,7 @@ function bindMapControls(){
     camera.x=(dx-(dx-camera.x*r.width)*ratio)/r.width;
     camera.y=(dy-(dy-camera.y*r.height)*ratio)/r.height;
     camera.scale=next;apply();
-    state.room.camera={...camera};
+    if(isGuest)window.personalMapCamera={...camera};else state.room.camera={...camera};
     const now=performance.now();
     if(now-lastCameraBroadcast>=60){if(typeof broadcastCamera==='function')broadcastCamera();lastCameraBroadcast=now}
     clearTimeout(wheelSaveTimer);wheelSaveTimer=setTimeout(persist,150);
@@ -138,12 +139,14 @@ function bindMapControls(){
     const stop=()=>{stage.removeEventListener('pointermove',move);stage.removeEventListener('pointerup',stop);stage.removeEventListener('pointercancel',stop);stage.classList.remove('panning');persist()};
     stage.addEventListener('pointermove',move);stage.addEventListener('pointerup',stop);stage.addEventListener('pointercancel',stop);
   };
+  if(role!=='mestre')return;
   surface.querySelectorAll('.map-token').forEach(el=>{
     el.onpointerdown=e=>{
       if(e.button!==0)return;
       e.stopPropagation();const token=state.tokens.find(t=>t.id===el.dataset.token);if(!token)return;
       el.setPointerCapture(e.pointerId);el.classList.add('dragging');
       const startX=e.clientX,startY=e.clientY;
+      const originX=token.x,originY=token.y;
       let moved=false;
       const move=ev=>{
         if(Math.hypot(ev.clientX-startX,ev.clientY-startY)>5)moved=true;
@@ -153,7 +156,7 @@ function bindMapControls(){
         token.y=Math.max(0,Math.min(100,50+((ev.clientY-r.top-r.height/2-camera.y*r.height)/camera.scale)/r.height*100));
         el.style.left=token.x+'%';el.style.top=token.y+'%';
       };
-      const stop=ev=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',stop);el.removeEventListener('pointercancel',stop);el.classList.remove('dragging');if(moved)save();else if(ev.type==='pointerup'&&typeof openTokenActions==='function')openTokenActions(token)};
+      const stop=ev=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',stop);el.removeEventListener('pointercancel',stop);el.classList.remove('dragging');if(moved){if(typeof showTokenTrail==='function')showTokenTrail(surface,originX,originY,token.x,token.y);save()}else if(ev.type==='pointerup'&&typeof openTokenActions==='function')openTokenActions(token)};
       el.addEventListener('pointermove',move);el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop);
     };
   });

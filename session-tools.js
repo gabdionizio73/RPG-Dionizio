@@ -151,7 +151,7 @@ function renderMapPings(){
     if(ping.map!==state.room.map||state.room.mapHidden)continue;
     const el=document.createElement('div');el.className='map-ping';
     el.style.left=ping.x+'%';el.style.top=ping.y+'%';
-    el.innerHTML=`<svg class="map-ping-hand" viewBox="0 0 24 30" aria-hidden="true"><path d="M12 1c-1.4 0-2.4 1.1-2.4 2.5v12l-2.6-3c-1.8-1.9-4.3.3-3 2.3l5.2 9.5c1.1 2 2.7 3.1 5.2 3.1h5.1c2.2 0 3.7-1.8 3.7-4V14c0-2-2.8-2.9-4-1.1-.8-2.4-3.5-2.7-4.7-.8V3.5C14.5 2.1 13.4 1 12 1Z"/></svg><small>${esc(ping.author)}</small>`;
+    el.innerHTML=`<svg class="map-ping-hand" viewBox="0 0 24 30" aria-hidden="true"><path d="M12 1c-1.4 0-2.4 1.1-2.4 2.5v12l-2.6-3c-1.8-1.9-4.3.3-3 2.3l5.2 9.5c1.1 2 2.7 3.1 5.2 3.1h5.1c2.2 0 3.7-1.8 3.7-4V14c0-2-2.8-2.4-4-1.1-.8-2.4-3.5-2.7-4.7-.8V3.5C14.5 2.1 13.4 1 12 1Z"/></svg><small>${esc(ping.displayName||ping.author.split('@')[0])}</small>`;
     layer.append(el);
   }
   scaleMapPings(mapCamera().scale);
@@ -161,7 +161,7 @@ function renderMapPings(){
 }
 function showMapPing(ping){
   if(!ping||typeof ping.map!=='string'||typeof ping.author!=='string'||!Number.isFinite(ping.x)||!Number.isFinite(ping.y))return;
-  activeMapPings.set(ping.map+':'+ping.author,{map:ping.map,author:ping.author,x:Math.max(0,Math.min(100,ping.x)),y:Math.max(0,Math.min(100,ping.y))});
+  activeMapPings.set(ping.map+':'+ping.author,{map:ping.map,author:ping.author,displayName:ping.displayName||'',x:Math.max(0,Math.min(100,ping.x)),y:Math.max(0,Math.min(100,ping.y))});
   renderMapPings();
 }
 function clearMapPings(mapId,author){
@@ -185,7 +185,7 @@ function handleGuestPing(conn,message){
   hostConnections.forEach(other=>{if(other.open&&other.userName)other.send({type:'map-ping',ping})});
 }
 function sendMapPing(point){
-  const ping={map:state.room.map,x:fixed(point.x),y:fixed(point.y),author:isGuest?loginName:'Mestre'};
+  const ping={map:state.room.map,x:fixed(point.x),y:fixed(point.y),author:isGuest?loginName:'Mestre',displayName:isGuest?onlineUser?.name||loginName.split('@')[0]:'Mestre'};
   showMapPing(ping);
   if(isGuest)sendGuest({type:'map-ping',ping});
   else {state.mapPings ||= [];state.mapPings.push(ping);state.mapPings=state.mapPings.slice(-20);save()}
@@ -227,7 +227,7 @@ function bindMapTools(){
     if(event.button!==2||![...activeMapPings.values()].some(ping=>ping.map===state.room.map&&(role==='mestre'||ping.author===loginName)))return;
     event.preventDefault();clearOwnMapPing();
   });
-  $('#clearMeasure').onclick=()=>{$('#measureOverlay').innerHTML='';$('#measureResult').textContent='1 quadrado = 1,5 m'};
+  $('#clearMeasure').onclick=()=>{$('#measureOverlay').innerHTML='';$('#measureResult').textContent='1 quadrado = 1,5 m';if(typeof clearSharedMeasure==='function')clearSharedMeasure()};
   if(role==='mestre'){
     $('#undoMapMark').onclick=()=>{const marks=mapMarks()[state.room.map]||[];marks.pop();renderMapMarks();save()};
     $('#clearMapMarks').onclick=()=>{if(!confirm('Limpar todos os grifos deste mapa?'))return;mapMarks()[state.room.map]=[];renderMapMarks();save()};
@@ -254,7 +254,7 @@ function bindMapTools(){
       if(kind==='pencil'){
         if(stroke.length===1)stroke.push([fixed(Math.min(100,stroke[0][0]+.2)),stroke[0][1]]);
         const marks=mapMarks()[state.room.map]||[];marks.push(stroke);if(marks.length>60)marks.shift();mapMarks()[state.room.map]=marks;renderMapMarks();save();
-      }else drawMeasurement(stage,start,mapScreenPoint(ev,stage),kind);
+      }else {const end=mapScreenPoint(ev,stage);drawMeasurement(stage,start,end,kind);if(typeof publishMeasure==='function')publishMeasure(stage,start,end,kind)}
     };
     stage.addEventListener('pointermove',move);stage.addEventListener('pointerup',stop);stage.addEventListener('pointercancel',stop);
   },true);

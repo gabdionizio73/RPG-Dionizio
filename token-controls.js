@@ -90,6 +90,7 @@ function bindOwnTokenDrag() {
         el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', stop); el.removeEventListener('pointercancel', stop);
         if (ev.type === 'pointercancel') { token.x = start.x; token.y = start.y; el.style.left = token.x + '%'; el.style.top = token.y + '%'; return; }
         if (!moved) return openTokenActions(token);
+        if (typeof showTokenTrail === 'function') showTokenTrail(stage.querySelector('.map-surface'), start.x, start.y, token.x, token.y);
         try { await sendGuestAsync({ type: 'token-move', tokenId: token.id, x: token.x, y: token.y }); }
         catch (error) { token.x = start.x; token.y = start.y; el.style.left = token.x + '%'; el.style.top = token.y + '%'; toast(error.message); }
       };
