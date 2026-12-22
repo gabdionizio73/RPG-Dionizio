@@ -171,7 +171,7 @@ async function flushSave() {
   try {
     const result = await api('rooms/' + encodeURIComponent(onlineInvite), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: snapshot, baseRevision: onlineRevision, changedCharacterIds, changedTokenIds }) });
     onlineRevision = result.revision; onlineBaseline = structuredClone(result.state); savedGeneration = generation;
-    if (saveGeneration === generation) { state = result.state; saveLabel('● Salvo na web'); if ($('#modalRoot')?.hidden && !document.activeElement?.matches('input,textarea')) render(); }
+    if (saveGeneration === generation && !window.mapInteractionActive) { state = result.state; saveLabel('● Salvo na web'); if ($('#modalRoot')?.hidden && !document.activeElement?.matches('input,textarea')) render(); }
   } catch (error) { saveLabel('● Falha ao salvar na web'); toast(error.message); setTimeout(flushSave, 5000); }
   finally { saving = false; if (saveGeneration > savedGeneration && saveGeneration !== generation) setTimeout(flushSave, 100); }
 }
@@ -184,11 +184,13 @@ window.confirmOnlineSave = async function () {
   return true;
 };
 let pollTimer;
+let pendingGuestActions = 0;
 function startPolling() { clearInterval(pollTimer); pollTimer = setInterval(pollRoom, 3000); }
 async function pollRoom() {
-  if (!onlineReady || document.hidden || saving || saveGeneration !== savedGeneration || !$('#modalRoot')?.hidden) return;
+  if (!onlineReady || document.hidden || saving || pendingGuestActions || window.mapInteractionActive || saveGeneration !== savedGeneration || !$('#modalRoot')?.hidden) return;
   try {
     const result = await api('rooms/' + encodeURIComponent(onlineInvite));
+    if (saving || pendingGuestActions || window.mapInteractionActive || saveGeneration !== savedGeneration || !$('#modalRoot')?.hidden) return;
     if (result.revision <= onlineRevision) return;
     onlineRevision = result.revision; onlineBaseline = structuredClone(result.state); state = result.state;
     if (isGuest) window.ownedIds = new Set(state.characters.map(c => c.id));
@@ -197,8 +199,11 @@ async function pollRoom() {
 }
 async function sendGuestAsync(message) {
   if (!onlineReady || !isGuest || !onlineUser) throw Error('Entre na campanha para salvar.');
+  pendingGuestActions++;
   saveLabel('● Salvando na web...');
+  try {
   const result = await post('rooms/' + encodeURIComponent(onlineInvite) + '/action', message);
+  if (window.mapInteractionActive) { saveLabel('● Salvo na web'); return true; }
   if (result.revision >= onlineRevision) {
     onlineRevision = result.revision; onlineBaseline = structuredClone(result.state); state = result.state;
     window.ownedIds = new Set(state.characters.map(c => c.id));
@@ -206,6 +211,7 @@ async function sendGuestAsync(message) {
   }
   saveLabel('● Salvo na web');
   return true;
+  } finally { pendingGuestActions--; }
 }
 function sendGuest(message) {
   if (!onlineReady || !isGuest || !onlineUser) return false;

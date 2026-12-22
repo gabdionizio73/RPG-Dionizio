@@ -184,6 +184,8 @@
 .map-token:hover .map-token-name,.map-token:focus-visible .map-token-name{display:block!important;max-width:100px;overflow:hidden;text-overflow:ellipsis}
 .map-token{transition:left .7s linear,top .7s linear}
 .map-token.dragging{transition:none}
+.map-page .map-stage.image-fitted{min-height:0;max-width:100%;margin-inline:auto;flex:none;background:#17232c}
+.map-page .map-stage.image-fitted .map-image{object-fit:fill}
 .map-token.frame-silver{border-color:#cbd4db}
 .map-token.frame-red{border-color:#ed7771}
 .map-token.frame-blue{border-color:#70b9e9}

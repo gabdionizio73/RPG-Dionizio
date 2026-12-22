@@ -79,6 +79,7 @@ bindView=function(){
 function bindMapControls(){
   const stage=$('#mapStage'),surface=stage?.querySelector('.map-surface');
   if(!stage||!surface)return;
+  window.mapLayoutAbort?.abort();window.mapLayoutAbort=new AbortController();
   stage.addEventListener('dragstart',event=>event.preventDefault());
   let camera=mapCamera();
   let wheelSaveTimer;
@@ -91,12 +92,24 @@ function bindMapControls(){
   const persist=()=>{if(isGuest){window.personalMapCamera={...camera};return}state.room.camera={...camera};save()};
   apply();
   const image=surface.querySelector('.map-image');
+  const fitImageStage=()=>{
+    if(!image?.naturalWidth||!image.naturalHeight)return;
+    const expanded=Boolean(window.mapExpanded);
+    const availableWidth=stage.closest('.map-main-card').clientWidth;
+    const availableHeight=expanded?Math.max(200,window.innerHeight-155):Math.min(600,Math.max(340,window.innerHeight*.57));
+    const width=Math.min(availableWidth,availableHeight*image.naturalWidth/image.naturalHeight);
+    stage.style.width=`${width}px`;
+    stage.style.height=`${width*image.naturalHeight/image.naturalWidth}px`;
+    stage.style.aspectRatio=`${image.naturalWidth}/${image.naturalHeight}`;
+    stage.classList.add('image-fitted');
+  };
+  if(image){image.addEventListener('load',fitImageStage);if(image.complete)fitImageStage();window.addEventListener('resize',fitImageStage,{signal:window.mapLayoutAbort?.signal});}
   if(image&&activeMap().id==='arton'&&!state.room.customMap){
     const fallback=()=>{image.onerror=null;image.src='assets/maps/arton-ilustrativo.png';if(!window.mapFallbackNotified){window.mapFallbackNotified=true;toast('Mapa clássico indisponível. Exibindo o mapa ilustrativo.')}};
     image.onerror=fallback;
     if(image.complete&&!image.naturalWidth)fallback();
   }
-  const expand=$('#expandMap');if(expand)expand.onclick=()=>{window.mapExpanded=!window.mapExpanded;stage.closest('.map-main-card').classList.toggle('map-card-expanded',window.mapExpanded);document.body.classList.toggle('map-is-expanded',window.mapExpanded);expand.textContent=window.mapExpanded?'↙':'⛶';expand.setAttribute('aria-label',window.mapExpanded?'Reduzir mapa':'Ampliar mapa');};
+  const expand=$('#expandMap');if(expand)expand.onclick=()=>{window.mapExpanded=!window.mapExpanded;stage.closest('.map-main-card').classList.toggle('map-card-expanded',window.mapExpanded);document.body.classList.toggle('map-is-expanded',window.mapExpanded);expand.textContent=window.mapExpanded?'↙':'⛶';expand.setAttribute('aria-label',window.mapExpanded?'Reduzir mapa':'Ampliar mapa');fitImageStage();};
   document.body.classList.toggle('map-is-expanded',Boolean(window.mapExpanded));
   if(role!=='mestre' && !isGuest)return;
   const zoom=(factor,point)=>{
@@ -134,9 +147,10 @@ function bindMapControls(){
     if(e.button!==0||e.target.closest('.map-token'))return;
     e.preventDefault();
     const start={x:e.clientX,y:e.clientY,cx:camera.x,cy:camera.y};
+    window.mapInteractionActive=true;
     stage.setPointerCapture(e.pointerId);stage.classList.add('panning');
     const move=ev=>{camera.x=start.cx+(ev.clientX-start.x)/stage.clientWidth;camera.y=start.cy+(ev.clientY-start.y)/stage.clientHeight;apply()};
-    const stop=()=>{stage.removeEventListener('pointermove',move);stage.removeEventListener('pointerup',stop);stage.removeEventListener('pointercancel',stop);stage.classList.remove('panning');persist()};
+    const stop=()=>{stage.removeEventListener('pointermove',move);stage.removeEventListener('pointerup',stop);stage.removeEventListener('pointercancel',stop);stage.classList.remove('panning');persist();window.mapInteractionActive=false};
     stage.addEventListener('pointermove',move);stage.addEventListener('pointerup',stop);stage.addEventListener('pointercancel',stop);
   };
   if(role!=='mestre')return;
@@ -145,6 +159,7 @@ function bindMapControls(){
       if(e.button!==0)return;
       e.stopPropagation();const token=state.tokens.find(t=>t.id===el.dataset.token);if(!token)return;
       el.setPointerCapture(e.pointerId);el.classList.add('dragging');
+      window.mapInteractionActive=true;
       const startX=e.clientX,startY=e.clientY;
       const originX=token.x,originY=token.y;
       let moved=false;
@@ -156,7 +171,7 @@ function bindMapControls(){
         token.y=Math.max(0,Math.min(100,50+((ev.clientY-r.top-r.height/2-camera.y*r.height)/camera.scale)/r.height*100));
         el.style.left=token.x+'%';el.style.top=token.y+'%';
       };
-      const stop=ev=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',stop);el.removeEventListener('pointercancel',stop);el.classList.remove('dragging');if(moved){if(typeof showTokenTrail==='function')showTokenTrail(surface,originX,originY,token.x,token.y);save()}else if(ev.type==='pointerup'&&typeof openTokenActions==='function')openTokenActions(token)};
+      const stop=ev=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',stop);el.removeEventListener('pointercancel',stop);el.classList.remove('dragging');if(moved){if(typeof showTokenTrail==='function')showTokenTrail(surface,originX,originY,token.x,token.y);save()}else if(ev.type==='pointerup'&&typeof openTokenActions==='function')openTokenActions(token);window.mapInteractionActive=false};
       el.addEventListener('pointermove',move);el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop);
     };
   });

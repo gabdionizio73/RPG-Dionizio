@@ -76,6 +76,7 @@ function bindOwnTokenDrag() {
       if (!token || !state.characters.some(c => c.id === token.characterId && c.ownerUsername === loginName)) return;
       event.preventDefault(); event.stopPropagation();
       el.setPointerCapture(event.pointerId);
+      el.classList.add('dragging'); window.mapInteractionActive = true;
       const start = { x: token.x, y: token.y, clientX: event.clientX, clientY: event.clientY };
       let moved = false;
       const move = ev => {
@@ -88,10 +89,13 @@ function bindOwnTokenDrag() {
       };
       const stop = async ev => {
         el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', stop); el.removeEventListener('pointercancel', stop);
-        if (ev.type === 'pointercancel') { token.x = start.x; token.y = start.y; el.style.left = token.x + '%'; el.style.top = token.y + '%'; return; }
-        if (!moved) return openTokenActions(token);
+        el.classList.remove('dragging');
+        if (ev.type === 'pointercancel') { token.x = start.x; token.y = start.y; el.style.left = token.x + '%'; el.style.top = token.y + '%'; window.mapInteractionActive = false; return; }
+        if (!moved) { window.mapInteractionActive = false; return openTokenActions(token); }
         if (typeof showTokenTrail === 'function') showTokenTrail(stage.querySelector('.map-surface'), start.x, start.y, token.x, token.y);
-        try { await sendGuestAsync({ type: 'token-move', tokenId: token.id, x: token.x, y: token.y }); }
+        const movement = sendGuestAsync({ type: 'token-move', tokenId: token.id, x: token.x, y: token.y });
+        window.mapInteractionActive = false;
+        try { await movement; }
         catch (error) { token.x = start.x; token.y = start.y; el.style.left = token.x + '%'; el.style.top = token.y + '%'; toast(error.message); }
       };
       el.addEventListener('pointermove', move); el.addEventListener('pointerup', stop); el.addEventListener('pointercancel', stop);
