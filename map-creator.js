@@ -117,7 +117,7 @@ function openMapCreator(){
     try{canvas.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=($('#creatorName').value.trim()||'meu-mapa').replace(/[^\w-]+/g,'-')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)},'image/png')}
     catch{toast('Abra o site pelo endereço publicado ou por um servidor local para exportar este cenário.')}
   };
-  $('#saveCreatedMap').onclick=()=>{
+  $('#saveCreatedMap').onclick=async()=>{
     if(!image?.naturalWidth)return toast('Aguarde o cenário carregar.');
     const name=$('#creatorName').value.trim().slice(0,60)||'Meu mapa';
     let data;
@@ -127,7 +127,9 @@ function openMapCreator(){
     state.room.createdMap={name,data,recipe:{theme,seed,strokes}};
     if(state.room.mapMarks)state.room.mapMarks.created=[];
     state.room.map='created';state.room.mapHidden=false;state.room.camera={scale:1,x:0,y:0};
-    if(!save())return;
+    const button=$('#saveCreatedMap');button.disabled=true;
+    if(!save()){button.disabled=false;return}
+    try{await window.confirmOnlineSave()}catch(error){button.disabled=false;toast(error.message);return}
     closeModal();view='mesa';location.hash='mesa';render();toast('Mapa criado e colocado na mesa.');
   };
 }

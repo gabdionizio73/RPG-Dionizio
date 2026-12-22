@@ -175,6 +175,14 @@ async function flushSave() {
   } catch (error) { saveLabel('● Falha ao salvar na web'); toast(error.message); setTimeout(flushSave, 5000); }
   finally { saving = false; if (saveGeneration > savedGeneration && saveGeneration !== generation) setTimeout(flushSave, 100); }
 }
+// O botão Salvar só pode confirmar quando a revisão foi aceita pelo servidor.
+window.confirmOnlineSave = async function () {
+  clearTimeout(saveTimer);
+  while (saving) await new Promise(resolve => setTimeout(resolve, 50));
+  if (savedGeneration < saveGeneration) await flushSave();
+  if (savedGeneration < saveGeneration) throw new Error('A alteração ainda não foi salva na web. Tente novamente.');
+  return true;
+};
 let pollTimer;
 function startPolling() { clearInterval(pollTimer); pollTimer = setInterval(pollRoom, 3000); }
 async function pollRoom() {
@@ -216,7 +224,14 @@ openRoomSettings = function () {
   if (role !== 'mestre') return;
   modal('Configurar campanha', `<div class="field"><label for="roomName">Nome da campanha</label><input id="roomName" maxlength="80" value="${esc(state.room.name)}"></div><div class="field"><label for="roomDescription">Descrição</label><textarea id="roomDescription">${esc(state.room.description || '')}</textarea></div><button class="plain-button" id="allCampaigns" type="button">Ver minhas campanhas</button>`, '<button class="button button-outline" id="cancelRoom">Cancelar</button><button class="button button-gold" id="saveRoom">Salvar</button>');
   $('#cancelRoom').onclick = closeModal;
-  $('#saveRoom').onclick = () => { state.room.name = $('#roomName').value.trim() || 'Campanha sem nome'; state.room.description = $('#roomDescription').value; save(); closeModal(); render(); };
+  $('#saveRoom').onclick = async () => {
+    state.room.name = $('#roomName').value.trim() || 'Campanha sem nome';
+    state.room.description = $('#roomDescription').value;
+    const button = $('#saveRoom'); button.disabled = true;
+    save();
+    try { await window.confirmOnlineSave(); closeModal(); render(); toast('Campanha salva na web.'); }
+    catch (error) { button.disabled = false; toast(error.message); }
+  };
   $('#allCampaigns').onclick = async () => { closeModal(); if (saveGeneration !== savedGeneration) await flushSave(); const result = await api('campaigns'); onlineCampaigns = result.campaigns || []; onlineReady = false; onlinePeople = []; clearInterval(presenceTimer); onlineScreen = 'campaigns'; render(); };
 };
 function broadcastCamera() { window.onlineSave?.(); }

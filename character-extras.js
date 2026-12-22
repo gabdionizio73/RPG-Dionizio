@@ -39,7 +39,9 @@ openSheet=function(characterId){
     if(isGuest){const button=$('#saveSheet');button.disabled=true;try{await sendGuestAsync({type:'character-save',character:data});closeModal();render();toast('Ficha salva na web.')}catch(error){button.disabled=false;toast(error.message)}return}
     if(role==='mestre')data.ownerUsername=$('#sheetOwner')?.value||undefined;
     if(existing)Object.assign(existing,data);else state.characters.push(data);
-    save();closeModal();render();toast('Ficha salva.');
+    const button=$('#saveSheet');button.disabled=true;
+    save();
+    try{await window.confirmOnlineSave();closeModal();render();toast('Ficha salva na web.')}catch(error){button.disabled=false;toast(error.message)}
   };
 };
 

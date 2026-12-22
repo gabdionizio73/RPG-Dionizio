@@ -52,7 +52,7 @@ openTokenActions = function(token) {
     const value = Number($('#tokenSize').value), button = $('#saveTokenSize'); button.disabled = true;
     try {
       if (isGuest) await sendGuestAsync({ type: 'token-size', tokenId: token.id, sizeSquares: value });
-      else { token.sizeSquares = value; save(); }
+      else { token.sizeSquares = value; save(); await window.confirmOnlineSave(); }
       closeModal(); render(); toast('Tamanho do marcador salvo.');
     } catch (error) { button.disabled = false; toast(error.message); }
   };
