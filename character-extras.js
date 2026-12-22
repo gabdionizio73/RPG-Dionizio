@@ -4,31 +4,32 @@ function sanitizeExtras(raw={}){
   const rows=(key,fields)=>Array.isArray(raw[key])?raw[key].slice(0,40).map(item=>Object.fromEntries(fields.map(([name,limit])=>[name,cleanText(item?.[name],limit)]))).filter(item=>item.name||item.choice):[];
   return {
     inventory:rows('inventory',[['name',80],['quantity',12],['description',180]]),
-    weapons:rows('weapons',[['name',80],['damage',30],['bonus',8],['notes',160]]),
+    weapons:rows('weapons',[['name',80],['damage',60],['bonus',8],['type',12],['attackMod',8],['damageMod',8],['notes',160]]),
     talents:rows('talents',[['name',80],['level',4],['description',180]]),
     levelHistory:rows('levelHistory',[['level',4],['choice',100],['notes',180]]),
+    baseAttack:Math.max(-100,Math.min(100,num(raw.baseAttack))),
     money:{tibares:Math.max(0,Math.min(999999999,num(raw.money?.tibares))),notes:cleanText(raw.money?.notes,180)}
   };
 }
 function extraRow(kind,item={}){
   const fields={
     inventory:[['name','Item','Ex.: Poção de cura'],['quantity','Qtd.','1'],['description','Descrição / uso','O que faz e onde está']],
-    weapons:[['name','Arma','Ex.: Espada longa'],['damage','Dano','Ex.: 1d8+2'],['bonus','Bônus de ataque','Ex.: 5'],['notes','Detalhes','Alcance, tipo, efeitos']],
+    weapons:[['name','Arma','Ex.: Espada longa'],['damage','Dado de dano','Ex.: 1d8'],['type','Tipo: corpo ou distância','corpo'],['attackMod','Ajuste ataque','Ex.: -2'],['damageMod','Ajuste dano','Ex.: +4'],['notes','Detalhes','Alcance, tipo, efeitos']],
     talents:[['name','Talento','Nome do talento'],['level','Nível','Ex.: 3'],['description','Efeito / origem','Resumo da escolha']],
     levelHistory:[['level','Nível','Ex.: 2'],['choice','Escolha','Classe, talento ou habilidade'],['notes','Observações','O que mudou na ficha']]
   }[kind];
-  return `<div class="extra-row" data-extra-row="${kind}">${fields.map(([key,label,placeholder])=>`<label><span>${label}</span><input data-field="${key}" maxlength="${key==='description'||key==='notes'?180:100}" value="${esc(item[key]||'')}" placeholder="${esc(placeholder)}"></label>`).join('')}<button class="plain-button remove-extra" type="button" aria-label="Remover linha">Remover</button></div>`;
+  return `<div class="extra-row" data-extra-row="${kind}">${fields.map(([key,label,placeholder])=>`<label><span>${label}</span>${kind==='weapons'&&key==='type'?`<select data-field="type"><option value="melee" ${item.type!=='ranged'?'selected':''}>Corpo a corpo</option><option value="ranged" ${item.type==='ranged'?'selected':''}>À distância</option></select>`:`<input data-field="${key}" maxlength="${key==='description'||key==='notes'?180:100}" value="${esc(item[key]||'')}" placeholder="${esc(placeholder)}">`}</label>`).join('')}${kind==='weapons'&&item.bonus?`<input type="hidden" data-field="bonus" value="${esc(item.bonus)}"><small class="field-help">Bônus antigo: ${esc(item.bonus)}. Confira o BBA e os ajustes da arma.</small>`:''}<button class="plain-button remove-extra" type="button" aria-label="Remover linha">Remover</button></div>`;
 }
 function extraSection(kind,title,description,items){return `<div class="sheet-section extra-section"><div class="extra-heading"><div><h3>${title}</h3><p class="field-help">${description}</p></div><button class="button button-outline" type="button" data-add-extra="${kind}">+ Adicionar</button></div><div class="extra-list" data-extra-list="${kind}">${items.map(item=>extraRow(kind,item)).join('')}</div></div>`}
 function collectExtras(form){
   const raw={};for(const kind of ['inventory','weapons','talents','levelHistory'])raw[kind]=[...form.querySelectorAll(`[data-extra-row="${kind}"]`)].map(row=>Object.fromEntries([...row.querySelectorAll('[data-field]')].map(input=>[input.dataset.field,input.value])));
-  raw.money={tibares:form.querySelector('#moneyTibares').value,notes:form.querySelector('#moneyNotes').value};return sanitizeExtras(raw);
+  raw.money={tibares:form.querySelector('#moneyTibares').value,notes:form.querySelector('#moneyNotes').value};raw.baseAttack=num(form.querySelector('#baseAttack')?.value);return sanitizeExtras(raw);
 }
 const baseOpenSheet=openSheet;
 openSheet=function(characterId){
   baseOpenSheet(characterId);
   const existing=state.characters.find(c=>c.id===characterId),c=existing||defaultCharacter(),extra=sanitizeExtras(c),form=$('#sheetForm');
-  form.insertAdjacentHTML('beforeend',`${extraSection('inventory','Inventário','Registre cada item, quantidade e finalidade.',extra.inventory)}${extraSection('weapons','Armas','Dano como 1d8+2; o bônus de ataque é usado nas rolagens.',extra.weapons)}${extraSection('talents','Talentos e poderes','Anote o nível em que o personagem obteve cada escolha.',extra.talents)}${extraSection('levelHistory','Progressão por nível','Um histórico do que foi escolhido em cada nível.',extra.levelHistory)}<div class="sheet-section"><h3>Dinheiro</h3><div class="form-grid"><div class="field"><label for="moneyTibares">Tibares</label><input id="moneyTibares" type="number" min="0" step="0.01" value="${extra.money.tibares}"></div><div class="field"><label for="moneyNotes">Anotações de gastos e recompensas</label><input id="moneyNotes" maxlength="180" value="${esc(extra.money.notes)}" placeholder="Ex.: recompensa da missão"></div></div></div>`);
+  form.insertAdjacentHTML('beforeend',`<div class="sheet-section"><h3>Ataques</h3><div class="field"><label for="baseAttack">Bônus base de ataque (BBA)</label><input id="baseAttack" type="number" min="-100" max="100" value="${extra.baseAttack}"><span class="field-help">Luta = BBA + FOR; Pontaria = BBA + DES. Informe o BBA da classe aqui.</span></div></div>${extraSection('inventory','Inventário','Registre cada item, quantidade e finalidade.',extra.inventory)}${extraSection('weapons','Armas','Escolha o tipo e o dado. Ajustes de ataque e dano aceitam valores como -2 e +4.',extra.weapons)}${extraSection('talents','Talentos e poderes','Anote o nível em que o personagem obteve cada escolha.',extra.talents)}${extraSection('levelHistory','Progressão por nível','Um histórico do que foi escolhido em cada nível.',extra.levelHistory)}<div class="sheet-section"><h3>Dinheiro</h3><div class="form-grid"><div class="field"><label for="moneyTibares">Tibares</label><input id="moneyTibares" type="number" min="0" step="0.01" value="${extra.money.tibares}"></div><div class="field"><label for="moneyNotes">Anotações de gastos e recompensas</label><input id="moneyNotes" maxlength="180" value="${esc(extra.money.notes)}" placeholder="Ex.: recompensa da missão"></div></div></div>`);
   form.querySelectorAll('[data-add-extra]').forEach(button=>button.onclick=()=>{const list=form.querySelector(`[data-extra-list="${button.dataset.addExtra}"]`);if(list.children.length>=40)return toast('Limite de 40 registros por seção.');list.insertAdjacentHTML('beforeend',extraRow(button.dataset.addExtra));});
   form.onclick=e=>{if(e.target.classList.contains('remove-extra'))e.target.closest('.extra-row').remove()};
   $('#saveSheet').onclick=async()=>{
@@ -66,10 +67,12 @@ function calculateRoll(request,username){
   if(save){const def={fort:['con','fortOther','Fortitude'],ref:['des','refOther','Reflexos'],will:['sab','willOther','Vontade']}[save[1]];return {dice:manual,bonus:resistance(c,def[0],def[1]),label:def[2],characterName:c.name}}
   const weapon=mode.match(/^(attack|damage):([^:]+):(\d+)$/);
   if(weapon&&weapon[2]===c.id){const w=c.weapons?.[Number(weapon[3])];if(!w)return null;
-    if(weapon[1]==='attack')return {dice:'d20',bonus:Math.max(-100,Math.min(100,num(w.bonus))),label:`Ataque de ${w.name||'arma'}`,characterName:c.name};
-    const parsed=String(w.damage||'').replace(/\s/g,'').match(/^(\d{1,2})d(4|6|8|10|12|20)([+-]\d{1,3})?$/i);
-    if(!parsed||Number(parsed[1])>20)return null;
-    return {dice:`${Number(parsed[1])}d${parsed[2]}`,bonus:Number(parsed[3]||0),label:`Dano de ${w.name||'arma'}`,characterName:c.name};
+    const attr=w.type==='ranged'?'des':'for',attributeBonus=mod(c.attrs[attr]);
+    if(weapon[1]==='attack')return {dice:'d20',bonus:num(c.baseAttack)+attributeBonus+num(w.attackMod),label:`Ataque de ${w.name||'arma'}`,characterName:c.name};
+    const expression=String(w.damage||'').replace(/\s/g,'');
+    const parsed=expression.match(/^(\d{1,2})?d(2|4|6|8|10|12|20)((?:[+-]\d{1,3})*)$/i);
+    if(!parsed||Number(parsed[1]||1)>20)return null;
+    return {dice:`${Number(parsed[1]||1)}d${parsed[2]}`,bonus:(parsed[3].match(/[+-]\d+/g)||[]).reduce((sum,value)=>sum+Number(value),0)+attributeBonus+num(w.damageMod),label:`Dano de ${w.name||'arma'}`,characterName:c.name};
   }
   return null;
 }

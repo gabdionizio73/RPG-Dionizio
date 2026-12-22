@@ -200,5 +200,16 @@
 .skill-row input[type=number]{width:100%;background:#111920;border:1px solid #495762;border-radius:5px;color:#fff;padding:4px;text-align:center}
 .skill-row strong{color:#f0d29b;text-align:center}
 .skill-row .plain-button{font-size:17px;padding:2px}
+.skill-row{grid-template-columns:minmax(0,1fr) 45px 32px}
+.extra-row[data-extra-row="weapons"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.extra-row[data-extra-row="weapons"] select{width:100%;min-width:0;background:#111920;border:1px solid #3c4a54;border-radius:7px;color:#edf0ec;padding:9px}
+@media(max-width:650px){.extra-row[data-extra-row="weapons"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.roll-reveal{position:fixed;inset:0;z-index:130;display:grid;place-items:center;background:#071017bb;backdrop-filter:blur(5px);pointer-events:none}
+.roll-reveal-card{min-width:min(90vw,340px);padding:28px 32px;text-align:center;border:1px solid #d6ae69;border-radius:18px;background:#19242c;box-shadow:0 20px 70px #000b;color:#f5e8d0}
+.roll-reveal-card small,.roll-reveal-card strong,.roll-reveal-card span{display:block}
+.roll-reveal-card strong{font:700 64px/1.15 Cinzel,Georgia,serif;color:#f4cd86;animation:roll-pulse .16s infinite alternate}
+.roll-reveal.done .roll-reveal-card strong{animation:none}
+.roll-reveal-card span{color:#afbec5;font-size:13px;margin-top:8px}
+@keyframes roll-pulse{from{transform:rotate(-7deg) scale(.94)}to{transform:rotate(7deg) scale(1.05)}}
 .weapon-rolls{display:flex;gap:10px;align-items:center}
 @media(max-width:650px){.skills-grid{grid-template-columns:1fr}}
