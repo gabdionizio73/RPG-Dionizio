@@ -42,7 +42,7 @@ openTokenActions = function(token) {
   const character = state.characters.find(c => c.id === token.characterId);
   if (role !== 'mestre' && !(isGuest && character?.ownerUsername === loginName)) return;
   const creature = state.creatures.find(c => c.id === token.creatureId);
-  const name = character?.name || creature?.name || token.name || 'Marcador';
+  const name = character?.name || token.name || creature?.name || 'Marcador';
   const size = Number(token.sizeSquares) || 1;
   modal(name, `<p>Este marcador ocupa <strong id="tokenSizeLabel">${size}</strong> quadrado(s) da grade.</p><div class="field"><label for="tokenSize">Tamanho do marcador</label><input id="tokenSize" type="range" min="0.5" max="4" step="0.5" value="${size}"><span class="field-help">De meio a quatro quadrados.</span></div>`, `<button class="button button-outline" id="closeTokenActions">Fechar</button>${character ? '<button class="button button-outline" id="openTokenSheet">Abrir ficha</button>' : ''}<button class="button button-danger" id="removeToken">Remover do mapa</button><button class="button button-gold" id="saveTokenSize">Salvar tamanho</button>`);
   $('#closeTokenActions').onclick = closeModal;
