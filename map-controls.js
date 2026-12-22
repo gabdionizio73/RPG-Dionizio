@@ -27,7 +27,7 @@ function mapCamera(){
 }
 function mapZoomScale(value){
   if(!Number.isFinite(value))return null;
-  return Math.max(.5,activeMap().id==='arton'?value:Math.min(4,value));
+  return Math.max(1,activeMap().id==='arton'?value:Math.min(4,value));
 }
 function applyRemoteMapCamera(raw,mapId){
   return; // A câmera recebida não altera a visão individual.
@@ -45,7 +45,9 @@ renderTable = function(){
   const map=activeMap(), hidden=role==='jogador'&&state.room.mapHidden;
   const master=role==='mestre';
   const mapName=map.id==='created'?state.room.createdMap?.name||map.name:map.name;
-  const picture=map.id==='arton' ? `<img class="map-image" src="${esc(state.room.customMap||ARTON_MAP_URL)}" alt="Mapa de Arton" draggable="false">` : map.id==='created'&&state.room.createdMap?.data ? `<img class="map-image" src="${esc(state.room.createdMap.data)}" alt="${esc(map.name)}" draggable="false">` : '';
+  const builtInImages={forest:'assets/maps/floresta-das-brumas.jpg',cavernas:'assets/maps/caverna-real.jpg',tavern:'assets/maps/taverna-do-corvo.jpg',ruins:'assets/maps/ruinas-esquecidas.jpg',dungeon:'assets/maps/masmorra-de-pedra.jpg',coast:'assets/maps/costa-de-arton.jpg',malpetrim:'assets/maps/malpetrim-porto.png'};
+  const imageSource=map.id==='arton'?state.room.customMap||ARTON_MAP_URL:map.id==='created'?state.room.createdMap?.data:builtInImages[map.id];
+  const picture=imageSource?`<img class="map-image" src="${esc(imageSource)}" alt="${esc(map.name)}" draggable="false">`:'';
   return `<div class="page map-page">${heading('Mesa virtual',master?'Arraste o mapa, use a roda do mouse ou os controles para ajustar a visão.':'Acompanhe o mapa conduzido pelo mestre.',master?'<button class="button button-outline" id="roomSettings">⚙ Configurar sala</button>':'')}
     <div class="table-layout"><section class="card map-main-card ${window.mapExpanded?'map-card-expanded':''}"><div class="card-header"><div><h2>${esc(mapName)}</h2><span class="card-subtle">${esc(map.kind)} · ${master?'Visão controlada pelo mestre':'Visão da mesa'}</span></div>
     <div class="map-toolbar">${master?`<button class="icon-button" id="hideMap" title="${state.room.mapHidden?'Mostrar mapa ao jogador':'Ocultar mapa do jogador'}" aria-label="${state.room.mapHidden?'Mostrar mapa ao jogador':'Ocultar mapa do jogador'}">${state.room.mapHidden?'◉':'◎'}</button><select class="select" id="mapSelect" aria-label="Selecionar mapa">${MAPS.filter(m=>!state.room.deletedMaps?.includes(m.id)&&(m.id!=='created'||state.room.createdMap?.data)).map(m=>`<option value="${m.id}" ${m.id===map.id?'selected':''}>${esc(m.id==='created'?state.room.createdMap?.name||m.name:m.name)}</option>`).join('')}</select>`:''}<button type="button" class="icon-button" id="expandMap" aria-label="${window.mapExpanded?'Reduzir mapa':'Ampliar mapa'}" title="${window.mapExpanded?'Reduzir mapa':'Ampliar mapa'}">${window.mapExpanded?'↙':'⛶'}</button></div></div>
@@ -85,6 +87,7 @@ function bindMapControls(){
   let wheelSaveTimer;
   let lastCameraBroadcast=-Infinity;
   const apply=()=>{
+    if(surface.querySelector('.map-image')){const edge=(camera.scale-1)/2;camera.x=Math.max(-edge,Math.min(edge,camera.x));camera.y=Math.max(-edge,Math.min(edge,camera.y));}
     surface.style.transform=`translate(${camera.x*100}%, ${camera.y*100}%) scale(${camera.scale})`;
     if(typeof scaleMapPings==='function')scaleMapPings(camera.scale);
     const label=$('#zoomLabel');if(label)label.textContent=Math.round(camera.scale*100)+'%';
@@ -94,10 +97,8 @@ function bindMapControls(){
   const image=surface.querySelector('.map-image');
   const fitImageStage=()=>{
     if(!image?.naturalWidth||!image.naturalHeight)return;
-    const expanded=Boolean(window.mapExpanded);
     const availableWidth=stage.closest('.map-main-card').clientWidth;
-    const availableHeight=expanded?Math.max(200,window.innerHeight-155):Math.min(600,Math.max(340,window.innerHeight*.57));
-    const width=Math.min(availableWidth,availableHeight*image.naturalWidth/image.naturalHeight);
+    const width=availableWidth;
     stage.style.width=`${width}px`;
     stage.style.height=`${width*image.naturalHeight/image.naturalWidth}px`;
     stage.style.aspectRatio=`${image.naturalWidth}/${image.naturalHeight}`;

@@ -66,7 +66,7 @@ renderTable = function(){
 
 renderToken = function(t){
   const item=state.characters.find(x=>x.id===t.characterId)||state.creatures.find(x=>x.id===t.creatureId);
-  const name=item?.name||t.name||'NPC',portrait=item?.portrait||t.portrait;
+  const name=t.name||item?.name||'NPC',portrait=t.portrait||item?.portrait;
   return `<div class="map-token ${t.npc||t.creatureId?'npc':''} ${portraitOk(portrait)?'has-image':''}" data-token="${esc(t.id)}" style="left:${Math.max(0,Math.min(100,num(t.x)))}%;top:${Math.max(0,Math.min(100,num(t.y)))}%" role="button" tabindex="0" aria-label="Marcador: ${esc(name)}">${portraitOk(portrait)?`<img src="${esc(portrait)}" alt="">`:`<span>${esc(name.trim().slice(0,1).toUpperCase())}</span>`}<div class="map-token-name">${esc(name)}</div></div>`;
 };
 
@@ -106,7 +106,7 @@ function openCreature(creatureId,idea){if(role!=='mestre')return;const existing=
   $('#creaturePortrait').onchange=async e=>{try{portrait=await imageFromFile(e.target.files[0]);$('#creaturePreview').innerHTML=face({name:c.name,portrait},'portrait-preview')}catch(error){toast(error.message)}};
   $('#removeCreaturePortrait').onclick=()=>{portrait='';$('#creaturePreview').innerHTML=face({name:c.name},'portrait-preview')};
   $('#saveCreature').onclick=async()=>{const name=$('#creatureName').value.trim();if(!name)return toast('Dê um nome à criatura.');const data={id:c.id,name,nd:$('#creatureNd').value.trim()||'1',type:$('#creatureType').value.trim(),attack:$('#creatureAttack').value.trim(),hp:num($('#creatureHp').value),ca:num($('#creatureCa').value),notes:$('#creatureNotes').value.trim(),portrait};if(existing)Object.assign(existing,data);else state.creatures.push(data);const button=$('#saveCreature');button.disabled=true;save();try{await window.confirmOnlineSave();closeModal();render();toast('Criatura salva na web.')}catch(error){button.disabled=false;toast(error.message)}};
-  const del=$('#deleteCreature');if(del)del.onclick=()=>{if(!confirm(`Excluir ${c.name}?`))return;state.creatures=state.creatures.filter(x=>x.id!==c.id);state.tokens=state.tokens.filter(x=>x.creatureId!==c.id);save();closeModal();render()};
+  const del=$('#deleteCreature');if(del)del.onclick=()=>{if(!confirm(`Excluir ${c.name}?`))return;state.creatures=state.creatures.filter(x=>x.id!==c.id);save();closeModal();render()};
 }
 
 const originalOpenSheet=openSheet;
