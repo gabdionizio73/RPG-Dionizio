@@ -41,7 +41,7 @@
 .extra-list {display:grid;gap:12px}
 .extra-row {display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;align-items:end;padding:14px;border:1px solid rgba(210,180,120,.2);border-radius:12px;background:rgba(11,19,27,.45)}
 .extra-row label,.roll-options label {display:grid;gap:6px;color:#d9c9aa;font-size:13px}
-.extra-row input {width:100%;min-width:0}
+.extra-row input {width:100%;min-width:0;min-height:40px;padding:9px 11px;border:1px solid #40505b;border-radius:7px;background:#101920;color:#f4eee2;color-scheme:dark;font:inherit}.extra-row input::placeholder{color:#8798a1}.extra-row input:focus{outline:2px solid #d5a758;outline-offset:1px}
 .extra-row .remove-extra {align-self:end;min-height:40px}
 .roll-options {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
 .roll-options .select {width:100%;min-width:0}

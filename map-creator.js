@@ -35,7 +35,7 @@ bindView=function(){
       const data=await mapFromFile(file);
       state.room.createdMap={name:file.name.replace(/\.[^.]+$/,'').slice(0,60)||'Meu mapa',data};
       if(state.room.mapMarks)state.room.mapMarks.created=[];
-      state.room.map='created';state.room.mapHidden=false;state.room.camera={scale:1,x:0,y:0};
+      state.room.map='created';state.room.camera={scale:1,x:0,y:0};
       if(!save())return;
       view='mesa';location.hash='mesa';render();toast('Mapa enviado e colocado na mesa.');
     }catch(error){toast(error.message)}
@@ -126,7 +126,7 @@ function openMapCreator(){
     if(data.length>1200000)return toast('O mapa ficou grande demais. Reduza os detalhes e tente novamente.');
     state.room.createdMap={name,data,recipe:{theme,seed,strokes}};
     if(state.room.mapMarks)state.room.mapMarks.created=[];
-    state.room.map='created';state.room.mapHidden=false;state.room.camera={scale:1,x:0,y:0};
+    state.room.map='created';state.room.camera={scale:1,x:0,y:0};
     const button=$('#saveCreatedMap');button.disabled=true;
     if(!save()){button.disabled=false;return}
     try{await window.confirmOnlineSave()}catch(error){button.disabled=false;toast(error.message);return}

@@ -5,6 +5,7 @@ MAPS[0].description = 'Mapa clássico de Arton, circa 1410. O mestre pode enviar
 
 const renderBeforeMapControls = render;
 render = function(){
+  if(role==='mestre' && state?.room && !state.room.legacyTokenMap){state.room.legacyTokenMap=state.room.map;for(const token of state.tokens)token.mapId ||= state.room.map;}
   if(view === 'mapas' && role !== 'mestre'){
     view = 'mesa';
     if(location.hash === '#mapas')history.replaceState(null, '', '#mesa');
@@ -41,6 +42,7 @@ function applyRemoteMapCamera(raw,mapId){
   if(typeof scaleMapPings==='function')scaleMapPings(camera.scale);
 }
 
+function tokensOnCurrentMap(){return state.tokens.filter(token=>token.mapId===state.room.map || (!token.mapId && state.room.map===(state.room.legacyTokenMap||'arton')))}
 renderTable = function(){
   const map=activeMap(), hidden=role==='jogador'&&state.room.mapHidden;
   const master=role==='mestre';
@@ -51,9 +53,9 @@ renderTable = function(){
   return `<div class="page map-page">${heading('Mesa virtual',master?'Arraste o mapa, use a roda do mouse ou os controles para ajustar a visão.':'Acompanhe o mapa conduzido pelo mestre.',master?'<button class="button button-outline" id="roomSettings">⚙ Configurar sala</button>':'')}
     <div class="table-layout"><section class="card map-main-card ${window.mapExpanded?'map-card-expanded':''}"><div class="card-header"><div><h2>${esc(mapName)}</h2><span class="card-subtle">${esc(map.kind)} · ${master?'Visão controlada pelo mestre':'Visão da mesa'}</span></div>
     <div class="map-toolbar">${master?`<button class="icon-button" id="hideMap" title="${state.room.mapHidden?'Mostrar mapa ao jogador':'Ocultar mapa do jogador'}" aria-label="${state.room.mapHidden?'Mostrar mapa ao jogador':'Ocultar mapa do jogador'}">${state.room.mapHidden?'◉':'◎'}</button><select class="select" id="mapSelect" aria-label="Selecionar mapa">${MAPS.filter(m=>!state.room.deletedMaps?.includes(m.id)&&(m.id!=='created'||state.room.createdMap?.data)).map(m=>`<option value="${m.id}" ${m.id===map.id?'selected':''}>${esc(m.id==='created'?state.room.createdMap?.name||m.name:m.name)}</option>`).join('')}</select>`:''}<button type="button" class="icon-button" id="expandMap" aria-label="${window.mapExpanded?'Reduzir mapa':'Ampliar mapa'}" title="${window.mapExpanded?'Reduzir mapa':'Ampliar mapa'}">${window.mapExpanded?'↙':'⛶'}</button></div></div>
-    <div class="map-stage ${hidden?'unrevealed':'navigable'} ${master?'master':'viewer'} ${map.id==='arton'&&!state.room.customMap?'arton-original':''}" id="mapStage" aria-label="Mapa da mesa">${hidden?'<div class="map-caption">O mestre ainda não revelou o mapa.</div>':`<div class="map-surface ${map.id}">${picture}<div class="map-decor"></div>${state.tokens.map(t=>renderToken(t)).join('')}</div><div class="map-caption">${esc(mapName)}</div>`}</div>
+    <div class="map-stage ${hidden?'unrevealed':'navigable'} ${master?'master':'viewer'} ${map.id==='arton'&&!state.room.customMap?'arton-original':''}" id="mapStage" aria-label="Mapa da mesa">${hidden?'<div class="map-caption">O mestre ainda não revelou o mapa.</div>':`<div class="map-surface ${map.id}">${picture}<div class="map-decor"></div>${tokensOnCurrentMap().map(t=>renderToken(t)).join('')}</div><div class="map-caption">${esc(mapName)}</div>`}</div>
     <div class="map-navigation" aria-label="Controles do mapa"><div class="map-zoom"><button type="button" class="icon-button" id="zoomOut" aria-label="Diminuir zoom" title="Diminuir zoom">−</button><output id="zoomLabel">100%</output><button type="button" class="icon-button" id="zoomIn" aria-label="Aumentar zoom" title="Aumentar zoom">+</button><button type="button" class="button button-outline" id="resetMap">Centralizar</button></div><div class="map-directions"><button type="button" class="icon-button" data-pan="up" aria-label="Mover mapa para cima">↑</button><button type="button" class="icon-button" data-pan="left" aria-label="Mover mapa para a esquerda">←</button><button type="button" class="icon-button" data-pan="down" aria-label="Mover mapa para baixo">↓</button><button type="button" class="icon-button" data-pan="right" aria-label="Mover mapa para a direita">→</button></div></div>
-    <div class="map-footer"><span><strong>${state.tokens.length}</strong> marcadores na cena ${master&&state.room.mapHidden?' · mapa oculto para jogadores':''}</span><div class="footer-tools">${master?'<button class="plain-button" id="addToken">+ Adicionar marcador</button><button class="plain-button" id="clearTokens">Limpar cena</button>':''}</div></div></section>
+    <div class="map-footer"><span><strong>${tokensOnCurrentMap().length}</strong> marcadores na cena ${master&&state.room.mapHidden?' · mapa oculto para jogadores':''}</span><div class="footer-tools">${master?'<button class="plain-button" id="addToken">+ Adicionar marcador</button><button class="plain-button" id="clearTokens">Limpar cena</button>':''}</div></div></section>
     <div class="side-stack"><section class="card"><div class="tabs"><button class="tab ${panelTab==='grupo'?'active':''}" data-panel="grupo">Grupo</button><button class="tab ${panelTab==='registro'?'active':''}" data-panel="registro">Registro</button><button class="tab ${panelTab==='notas'?'active':''}" data-panel="notas">Notas</button></div><div class="panel-body">${renderPanel()}</div></section><section class="card dice-card"><h2>⚄ Rolagem rápida</h2><div class="dice-line"><select class="select" id="diceSelect" aria-label="Tipo de dado"><option>d4</option><option>d6</option><option>d8</option><option selected>d20</option><option>d12</option><option>d100</option></select><button class="button button-gold" id="rollDice">Rolar dado</button></div><div class="dice-result" id="diceResult">Escolha um dado e faça sua rolagem.</div></section>${master?'<div class="note-box"><strong>Dica do mestre</strong><br>Arraste uma área livre do mapa para deslocá-lo; arraste um marcador para movê-lo.</div>':''}</div></div></div>`;
 };
 
@@ -66,13 +68,13 @@ bindView=function(){
   }
   if(role==='mestre'){
     const select=$('#mapSelect');
-    if(select)select.onchange=()=>{state.room.map=select.value;state.room.mapHidden=false;state.room.camera={scale:1,x:0,y:0};save();render()};
+    if(select)select.onchange=()=>{state.room.map=select.value;state.room.camera={scale:1,x:0,y:0};save();render()};
     document.querySelectorAll('[data-use-map]').forEach(button=>button.onclick=()=>{
-      state.room.map=button.dataset.useMap;state.room.mapHidden=false;state.room.camera={scale:1,x:0,y:0};
+      state.room.map=button.dataset.useMap;state.room.camera={scale:1,x:0,y:0};
       save();view='mesa';location.hash='mesa';render();toast('Mapa colocado na mesa.');
     });
     document.querySelectorAll('[data-map-target]').forEach(button=>button.onclick=()=>{
-      state.room.map=button.dataset.mapTarget;state.room.mapHidden=false;state.room.camera={scale:1,x:0,y:0};save();render();
+      state.room.map=button.dataset.mapTarget;state.room.camera={scale:1,x:0,y:0};save();render();
     });
   }
   if(view==='mesa')bindMapControls();

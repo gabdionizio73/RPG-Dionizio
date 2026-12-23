@@ -20,12 +20,12 @@ const panelRenderBeforeOwnership = renderPanel;
 renderPanel = function() {
   const html = panelRenderBeforeOwnership();
   if (panelTab !== 'grupo' || !isGuest) return html;
-  const available = state.characters.filter(c => c.ownerUsername === loginName && !state.tokens.some(t => t.characterId === c.id));
+  const available = state.characters.filter(c => c.ownerUsername === loginName && !tokensOnCurrentMap().some(t => t.characterId === c.id));
   return html + (available.length ? '<button class="button button-outline" id="addOwnToken" type="button" style="margin-top:12px">+ Colocar minha ficha no mapa</button>' : '');
 };
 
 function openOwnTokenPicker() {
-  const characters = state.characters.filter(c => c.ownerUsername === loginName && !state.tokens.some(t => t.characterId === c.id));
+  const characters = state.characters.filter(c => c.ownerUsername === loginName && !tokensOnCurrentMap().some(t => t.characterId === c.id));
   if (!characters.length) return toast('Suas fichas já estão no mapa.');
   modal('Colocar ficha no mapa', `<div class="field"><label for="ownTokenCharacter">Sua ficha</label><select id="ownTokenCharacter">${characters.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></div><p class="field-help">O marcador começa com o tamanho de um quadrado da grade.</p>`, '<button class="button button-outline" id="cancelOwnToken">Cancelar</button><button class="button button-gold" id="confirmOwnToken">Colocar no mapa</button>');
   $('#cancelOwnToken').onclick = closeModal;
