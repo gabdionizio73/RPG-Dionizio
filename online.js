@@ -13,6 +13,16 @@ let savedGeneration = 0;
 let saving = false;
 let saveTimer = null;
 let onlinePeople = [];
+function displayPlayerName(value) {
+  const text = String(value || '').trim();
+  if (!text.includes('@')) return text || 'Jogador';
+  if (onlineUser?.email === text && onlineUser.name) return onlineUser.name;
+  const member = (state.users || []).find(user => user.username === text);
+  if (member?.name) return member.name;
+  const character = state.characters?.find(item => item.ownerUsername === text && item.player?.trim());
+  if (character) return character.player.trim();
+  return text.split('@')[0];
+}
 let presenceTimer = null;
 let presenceBusy = false;
 const apiOrigin = window.ARTON_API_ORIGIN || '';
@@ -62,7 +72,7 @@ function renderGate() {
     return;
   }
   if (onlineScreen === 'campaigns') {
-    main.innerHTML = shell('Suas campanhas', `Conectado como ${onlineUser.name} (${onlineUser.email}). Crie uma mesa ou abra uma campanha já salva.`,
+    main.innerHTML = shell('Suas campanhas', `Conectado como ${esc(onlineUser.name)}. Crie uma mesa ou abra uma campanha já salva.`,
       `<form id="newCampaignForm"><div class="field"><label for="newCampaignName">Nome da nova campanha</label><input id="newCampaignName" maxlength="80" required placeholder="Ex.: A Queda da Estrela"></div><button class="button button-gold" type="submit">Criar nova campanha</button></form><div class="sheet-section" style="margin-top:24px"><h3>Campanhas salvas</h3>${onlineCampaigns.length ? onlineCampaigns.map(c => `<button type="button" class="button button-outline" data-open-campaign="${esc(c.invite)}" style="display:block;margin:8px 0">${esc(c.name || 'Campanha sem nome')}</button>`).join('') : '<p>Nenhuma campanha ainda.</p>'}</div><button class="plain-button" id="logoutBtn" type="button">Sair da conta</button>`);
     $('#newCampaignForm').onsubmit = async event => { event.preventDefault(); const button = event.submitter; button.disabled = true; try { const fresh = initial(); fresh.characters = []; fresh.creatures = []; fresh.tokens = []; fresh.notes = ''; fresh.log = []; fresh.sharedNotes = []; const result = await post('campaigns', { name: $('#newCampaignName').value, state: fresh }); useRoom(result, 'mestre'); } catch (error) { toast(error.message); button.disabled = false; } };
     main.querySelectorAll('[data-open-campaign]').forEach(button => button.onclick = async () => { try { await loadRoom(button.dataset.openCampaign); } catch (error) { toast(error.message); } });
@@ -247,7 +257,7 @@ rollDice = function () {
   if (isGuest) { if (sendGuest({ type: 'roll', ...request })) $('#diceResult').textContent = 'Rolagem enviada. O resultado aparecerá no Registro.'; else toast('Entre na campanha para rolar.'); return; }
   const entry = makeRoll('Mestre', request, null); if (!entry) return toast('Rolagem inválida.');
   state.log.unshift(entry); state.log = state.log.slice(0, 30); save();
-  $('#diceResult').textContent = `${entry.actor}: ${entry.label} · ${entry.dice} ${signed(entry.bonus)} = ${entry.result}`;
+  $('#diceResult').textContent = `${displayPlayerName(entry.actor)}: ${entry.label} · ${entry.dice} ${signed(entry.bonus)} = ${entry.result}`;
   if (panelTab === 'registro') render();
 };
 bootOnline();

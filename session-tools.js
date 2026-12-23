@@ -11,7 +11,8 @@ function sessionNotes(){
 }
 function noteCard(note){
   const canEdit=role==='mestre'||(isGuest&&note.author===loginName);
-  return `<div class="session-note"><div class="session-note-head"><strong>${esc(note.author)}</strong><small>${esc(note.updated||'')}</small>${canEdit?`<button class="plain-button" data-remove-note="${esc(note.id)}" type="button">Excluir</button>`:''}</div><textarea data-shared-note="${esc(note.id)}" maxlength="${NOTE_LIMIT}" aria-label="Anotação de ${esc(note.author)}" ${canEdit?'':'readonly'}>${esc(note.text||'')}</textarea></div>`;
+  const authorName=displayPlayerName(note.authorName||note.author);
+  return `<div class="session-note"><div class="session-note-head"><strong>${esc(authorName)}</strong><small>${esc(note.updated||'')}</small>${canEdit?`<button class="plain-button" data-remove-note="${esc(note.id)}" type="button">Excluir</button>`:''}</div><textarea data-shared-note="${esc(note.id)}" maxlength="${NOTE_LIMIT}" aria-label="Anotação de ${esc(authorName)}" ${canEdit?'':'readonly'}>${esc(note.text||'')}</textarea></div>`;
 }
 const panelBeforeSessionTools=renderPanel;
 renderPanel=function(){

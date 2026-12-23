@@ -83,8 +83,8 @@ const renderPanelBeforeSpells=renderPanel;
 renderPanel=function(){
   if(panelTab!=='registro')return renderPanelBeforeSpells();
   return `<div class="section-label">Últimas ações</div>${state.log.length?state.log.slice(0,12).map(entry=>entry.kind==='spell'
-    ?`<div class="roll-entry"><strong>${esc(entry.actor||'Jogador')} · ${esc(entry.characterName||'Conjurador')}</strong><span>Usou ${esc(entry.label||'magia')} · <b>−${Math.max(0,num(entry.cost))} PM</b></span><small>${esc(entry.time||'')}</small></div>`
-    :`<div class="roll-entry"><strong>${esc(entry.actor||'Jogador')}${entry.characterName?' · '+esc(entry.characterName):''}</strong><span>${esc(entry.label||'Rolagem')}: ${esc(entry.dice)} ${signed(num(entry.bonus))} = <b>${num(entry.result)}</b></span><small>${esc(entry.time||'')}</small></div>`).join(''):'<div class="empty">Nenhuma ação ainda.</div>'}`;
+    ?`<div class="roll-entry"><strong>${esc(displayPlayerName(entry.actor||'Jogador'))} · ${esc(entry.characterName||'Conjurador')}</strong><span>Usou ${esc(entry.label||'magia')} · <b>−${Math.max(0,num(entry.cost))} PM</b></span><small>${esc(entry.time||'')}</small></div>`
+    :`<div class="roll-entry"><strong>${esc(displayPlayerName(entry.actor||'Jogador'))}${entry.characterName?' · '+esc(entry.characterName):''}</strong><span>${esc(entry.label||'Rolagem')}: ${esc(entry.dice)} ${signed(num(entry.bonus))} = <b>${num(entry.result)}</b></span><small>${esc(entry.time||'')}</small></div>`).join(''):'<div class="empty">Nenhuma ação ainda.</div>'}`;
 };
 
 render();
