@@ -80,13 +80,21 @@ function organizeSpellRow(row) {
   area.parentElement.replaceWith(details);details.append(area);
 }
 const renderCreaturesBeforeOrganizer=renderCreatures;
+const bestiaryNdValue=value=>String(value).includes('/')?Number(String(value).split('/')[0])/Number(String(value).split('/')[1]):Number(value);
+function bestiarySheet(entry){
+  const stat=(label,value)=>value?`<div class="bestiary-field"><strong>${label}</strong><span>${esc(value)}</span></div>`:'';
+  modal(entry.name,`<div class="bestiary-sheet"><div class="bestiary-sheet-head"><span class="nd-tag">ND ${esc(entry.nd)}</span><span>Bestiário de Arton ${entry.book} · p. ${entry.page}</span></div><p class="bestiary-type">${esc(entry.type||'Criatura')}</p><div class="bestiary-vitals"><span>PV <strong>${entry.hp??'—'}</strong></span><span>CA <strong>${entry.ca??'—'}</strong></span><span>Iniciativa <strong>${esc(entry.initiative||'—')}</strong></span></div><div class="bestiary-fields">${stat('Sentidos',entry.senses)}${stat('Resistências',entry.saves)}${stat('Deslocamento',entry.speed)}${stat('Corpo a corpo',entry.melee)}${stat('À distância',entry.ranged)}${stat('Atributos',entry.attributes)}${stat('Perícias',entry.skills)}${stat('Talentos',entry.feats)}${stat('Tesouro',entry.treasure)}</div><p class="field-help">Consulte a página indicada para efeitos completos das habilidades especiais.</p></div>`,`<button class="button button-outline" id="closeBestiarySheet">Fechar</button><button class="button button-gold" id="useBestiarySheet">Criar na campanha</button>`);
+  $('#closeBestiarySheet').onclick=closeModal;
+  $('#useBestiarySheet').onclick=()=>openCreature(null,{name:entry.name,nd:entry.nd,type:entry.type,hp:entry.hp,ca:entry.ca,attack:entry.melee||entry.ranged,idea:`${entry.saves||''}\n${entry.speed||''}\n${entry.attributes||''}`});
+}
 renderCreatures=function() {
   const html=renderCreaturesBeforeOrganizer();
   if (role!=='mestre'||isGuest)return html;
   const search='<div class="field creature-search"><label for="bestiarySearch">Pesquisar criatura pelo nome</label><input id="bestiarySearch" type="search" placeholder="Digite um nome"></div>';
-  const existing=new Set([...state.creatures,...CREATURE_IDEAS].map(c=>normalName(c.name)));
-  const entries=bookEntries.filter(([name])=>!existing.has(normalName(name))).map(([name,book,page])=>`<article class="idea-card book-entry" data-creature-name="${esc(normalName(name))}"><span class="nd-tag">Bestiário ${book} · p. ${page}</span><h3>${esc(name)}</h3><p>Consulte a ficha no PDF enviado para preencher os valores.</p><button class="button button-outline" data-book-name="${esc(name)}">Criar ficha desta criatura</button></article>`).join('');
-  return html.replace('<div class="creature-toolbar">',search+'<div class="creature-toolbar">').replace('</div><p class="source-note">',`</div><h2 class="library-heading">Índice dos bestiários <span>${bookEntries.length}</span></h2><div class="grid-cards">${entries}</div><p class="source-note">`);
+  const filtered=BESTIARY_ENTRIES.filter(c=>c.nd&&(!creatureFilter||creatureFilter==='todos'||ndBand(c.nd)===creatureFilter)).sort((a,b)=>bestiaryNdValue(a.nd)-bestiaryNdValue(b.nd)||a.name.localeCompare(b.name,'pt-BR'));
+  const groups=new Map;filtered.forEach(c=>{if(!groups.has(c.nd))groups.set(c.nd,[]);groups.get(c.nd).push(c)});
+  const catalog=`<section class="bestiary-catalog"><h2 class="library-heading">Fichas dos bestiários <span>${filtered.length}</span></h2><p class="field-help">Ordenadas por nível de desafio. Abra uma ficha para consultar os valores de jogo.</p>${[...groups].map(([nd,list])=>`<div class="bestiary-nd-group"><h3>ND ${esc(nd)} <span>${list.length}</span></h3><div class="grid-cards">${list.map(c=>`<article class="idea-card book-entry" data-creature-name="${esc(normalName(c.name))}"><div class="bestiary-card-head"><span class="nd-tag">ND ${esc(c.nd)}</span><small>Livro ${c.book} · p. ${c.page}</small></div><h3>${esc(c.name)}</h3><p>${esc(c.type||'Criatura')}</p><div class="bestiary-card-stats"><span>PV <strong>${c.hp??'—'}</strong></span><span>CA <strong>${c.ca??'—'}</strong></span></div><button class="button button-outline" data-bestiary-index="${BESTIARY_ENTRIES.indexOf(c)}">Abrir ficha</button></article>`).join('')}</div></div>`).join('')}</section>`;
+  return html.replace('<div class="creature-toolbar">',search+'<div class="creature-toolbar">').replace('<p class="source-note">',catalog+'<p class="source-note">');
 };
 const bindViewBeforeOrganizer=bindView;
 bindView=function(){
@@ -100,7 +108,7 @@ bindView=function(){
   if (view==='criaturas') {
     const search=$('#bestiarySearch');
     if(search)search.oninput=()=>{const query=normalName(search.value);document.querySelectorAll('.creature-card,.idea-card').forEach(card=>{card.hidden=!normalName(card.querySelector('h3')?.textContent).includes(query)});};
-    document.querySelectorAll('[data-book-name]').forEach(b=>b.onclick=()=>openCreature(null,{name:b.dataset.bookName,nd:'',type:'',idea:'Consulte o bestiário enviado para preencher a ficha.'}));
+    document.querySelectorAll('[data-bestiary-index]').forEach(b=>b.onclick=()=>bestiarySheet(BESTIARY_ENTRIES[Number(b.dataset.bestiaryIndex)]));
   }
   if (role==='mestre'&&!isGuest) {
     const button=$('#bulkDelete');if(button)button.onclick=openBulkDelete;

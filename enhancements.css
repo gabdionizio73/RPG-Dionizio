@@ -243,3 +243,19 @@
 @keyframes roll-pulse{from{transform:rotate(-7deg) scale(.94)}to{transform:rotate(7deg) scale(1.05)}}
 .weapon-rolls{display:flex;gap:10px;align-items:center}
 @media(max-width:650px){.skills-grid{grid-template-columns:1fr}}
+.bestiary-catalog{margin-top:32px}
+.bestiary-nd-group{margin-top:25px}
+.bestiary-nd-group>h3{font:700 20px Cinzel,Georgia,serif;color:#efd2a1;border-bottom:1px solid #675843;padding-bottom:8px;margin-bottom:15px}
+.bestiary-nd-group>h3 span{font:400 13px sans-serif;color:#a9b5b8;margin-left:8px}
+.bestiary-card-head,.bestiary-sheet-head{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#abbac0;font-size:12px}
+.bestiary-card-stats,.bestiary-vitals{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.bestiary-card-stats span,.bestiary-vitals span{background:#26323a;border:1px solid #43515a;border-radius:8px;padding:7px 10px;color:#bac8cc}
+.bestiary-card-stats strong,.bestiary-vitals strong{color:#ffdf9f;margin-left:5px}
+.bestiary-sheet{max-height:min(68vh,680px);overflow:auto;padding-right:6px}
+.bestiary-type{color:#d8e1df;margin:12px 0}
+.bestiary-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.bestiary-field{background:#1d2a32;border:1px solid #384851;border-radius:9px;padding:10px;min-width:0}
+.bestiary-field strong,.bestiary-field span{display:block;overflow-wrap:anywhere}
+.bestiary-field strong{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#e8c78e;margin-bottom:5px}
+.bestiary-field span{font-size:13px;line-height:1.5;color:#e1e9e7}
+@media(max-width:650px){.bestiary-fields{grid-template-columns:1fr}}
