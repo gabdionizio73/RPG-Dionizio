@@ -49,23 +49,17 @@ openSheet = function(characterId) {
   if (addSpell) addSpell.addEventListener('click',()=>setTimeout(()=>form.querySelectorAll('[data-spell-row]').forEach(organizeSpellRow),0));
   const grid = form.querySelector('.attribute-grid');
   if (grid) {
-    grid.insertAdjacentHTML('afterend','<div class="attr-roll-tools"><label>Bônus adicional para o teste <input type="number" id="rawAttributeBonus" value="0" min="-100" max="100"></label><p class="field-help">🎲 Rola 1d20 + valor puro do atributo + bônus adicional. Use os botões abaixo de cada atributo.</p></div>');
     grid.querySelectorAll('.attribute').forEach((cell,index)=>{
       const [key,label]=ATTRS[index];
-      cell.insertAdjacentHTML('beforeend',`<button type="button" class="plain-button" data-roll-raw="${key}">🎲 Rolar ${label}</button>`);
+      cell.insertAdjacentHTML('beforeend',`<button type="button" class="plain-button" data-roll-attribute="${key}">🎲 Rolar ${label}</button>`);
     });
-    grid.querySelectorAll('[data-roll-raw]').forEach(button=>button.onclick=async()=>{
-      const bonus=Number($('#rawAttributeBonus').value);
-      if (!Number.isInteger(bonus)||bonus < -100||bonus > 100) return toast('Use um bônus entre -100 e 100.');
-      if (window.flushOpenSheetAutosave && !(await window.flushOpenSheetAutosave())) return;
-      if (!state.characters.some(c=>c.id===form.dataset.characterId)) return toast('Salve a ficha antes de rolar.');
-      const request={type:'roll',mode:'rawattr:'+button.dataset.rollRaw,characterId:form.dataset.characterId,extraBonus:bonus};
-      try {
-        if (isGuest) await sendGuestAsync(request);
-        else { const entry=makeRoll('Mestre',request,null); if (!entry) throw Error('Rolagem inválida.'); state.log.unshift(entry);state.log=state.log.slice(0,30);save(); }
-        closeModal();panelTab='registro';view='mesa';location.hash='mesa';render();
-      } catch(error) { toast(error.message); }
-    });
+    const roll=mode=>{if(!form.reportValidity())return;return rollSheet(form,state.characters.find(c=>c.id===form.dataset.characterId)||{id:form.dataset.characterId},mode)};
+    grid.querySelectorAll('[data-roll-attribute]').forEach(button=>button.onclick=()=>roll('attr:'+button.dataset.rollAttribute));
+    const computed=form.querySelector('.computed-row');
+    if(computed){
+      computed.insertAdjacentHTML('afterend','<div class="resistance-rolls"><button type="button" class="plain-button" data-roll-resistance="fort">🎲 Fortitude</button><button type="button" class="plain-button" data-roll-resistance="ref">🎲 Reflexos</button><button type="button" class="plain-button" data-roll-resistance="will">🎲 Vontade</button></div>');
+      form.querySelectorAll('[data-roll-resistance]').forEach(button=>button.onclick=()=>roll('save:'+button.dataset.rollResistance));
+    }
   }
 };
 function organizeTalentRow(row) {
@@ -85,14 +79,6 @@ function organizeSpellRow(row) {
   const details=document.createElement('details');details.className='entry-description';details.innerHTML='<summary>Descrição da magia</summary>';
   area.parentElement.replaceWith(details);details.append(area);
 }
-const calculateRollBeforeOrganizer=calculateRoll;
-calculateRoll=function(request,username) {
-  const match=String(request.mode||'').match(/^rawattr:(for|des|con|int|sab|car)$/);
-  if (!match) return calculateRollBeforeOrganizer(request,username);
-  const c=state.characters.find(x=>x.id===request.characterId&&(username===null||x.ownerUsername===username));
-  const bonus=Number(request.extraBonus||0);if (!c||!Number.isInteger(bonus)||bonus < -100||bonus > 100)return null;
-  return {dice:'d20',bonus:num(c.attrs[match[1]],10)+bonus,label:ATTRS.find(([key])=>key===match[1])[1]+' puro',characterName:c.name};
-};
 const renderCreaturesBeforeOrganizer=renderCreatures;
 renderCreatures=function() {
   const html=renderCreaturesBeforeOrganizer();

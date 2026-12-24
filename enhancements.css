@@ -195,9 +195,8 @@
 .entry-description{grid-column:1/-1;border:1px solid #40505b;border-radius:8px;padding:10px;color:#e9d6b0}
 .entry-description summary{cursor:pointer;font-weight:600}
 .entry-description textarea{display:block;width:100%;min-height:130px;margin-top:10px;padding:10px;background:#101920;border:1px solid #40505b;border-radius:7px;color:#f4eee2;font:inherit;resize:vertical}
-.attr-roll-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
-.attr-roll-tools input{width:80px;margin-left:8px}
-.attribute [data-roll-raw]{font-size:12px;margin-top:7px}
+.attribute [data-roll-attribute]{font-size:12px;margin-top:7px}
+.resistance-rolls{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
 .creature-search{max-width:360px;margin:0 0 16px}
 .bulk-list{max-height:55vh;overflow:auto;display:grid;gap:8px;margin:14px 0}
 .bulk-list label{display:block;padding:9px;border:1px solid #40505b;border-radius:7px;cursor:pointer}
