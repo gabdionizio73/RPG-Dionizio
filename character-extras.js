@@ -5,7 +5,7 @@ function sanitizeExtras(raw={}){
   return {
     inventory:rows('inventory',[['name',80],['quantity',12],['description',180]]),
     weapons:rows('weapons',[['name',80],['damage',60],['bonus',8],['type',12],['attackMod',8],['damageMod',8],['criticalMargin',2],['criticalMultiplier',2],['notes',160]]),
-    talents:rows('talents',[['name',80],['level',4],['description',180]]),
+    talents:rows('talents',[['name',80],['level',4],['description',300000]]),
     levelHistory:rows('levelHistory',[['level',4],['choice',100],['notes',180]]),
     baseAttack:Math.max(-100,Math.min(100,num(raw.baseAttack))),
     money:{tibares:Math.max(0,Math.min(999999999,num(raw.money?.tibares))),notes:cleanText(raw.money?.notes,180)}

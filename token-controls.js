@@ -44,15 +44,17 @@ openTokenActions = function(token) {
   const creature = state.creatures.find(c => c.id === token.creatureId);
   const name = character?.name || token.name || creature?.name || 'Marcador';
   const size = Number(token.sizeSquares) || 1;
-  modal(name, `<p>Este marcador ocupa <strong id="tokenSizeLabel">${size}</strong> quadrado(s) da grade.</p><div class="field"><label for="tokenSize">Tamanho do marcador</label><input id="tokenSize" type="range" min="0.5" max="4" step="0.5" value="${size}"><span class="field-help">De meio a quatro quadrados.</span></div>`, `<button class="button button-outline" id="closeTokenActions">Fechar</button>${character ? '<button class="button button-outline" id="openTokenSheet">Abrir ficha</button>' : ''}<button class="button button-danger" id="removeToken">Remover do mapa</button><button class="button button-gold" id="saveTokenSize">Salvar tamanho</button>`);
+  const colors = {gold:'#d5a758',silver:'#cbd4db',red:'#ed7771',blue:'#70b9e9',green:'#8ccf88'};
+  const frameColor = /^#[0-9a-f]{6}$/i.test(token.frame) ? token.frame : colors[token.frame] || colors.gold;
+  modal(name, `<p>Este marcador ocupa <strong id="tokenSizeLabel">${size}</strong> quadrado(s) da grade.</p><div class="field"><label for="tokenSize">Tamanho do marcador</label><input id="tokenSize" type="range" min="0.5" max="4" step="0.5" value="${size}"><span class="field-help">De meio a quatro quadrados.</span></div><div class="field"><label for="tokenColor">Cor do círculo</label><input id="tokenColor" type="color" value="${frameColor}"></div>`, `<button class="button button-outline" id="closeTokenActions">Fechar</button>${character ? '<button class="button button-outline" id="openTokenSheet">Abrir ficha</button>' : ''}<button class="button button-danger" id="removeToken">Remover do mapa</button><button class="button button-gold" id="saveTokenSize">Salvar alterações</button>`);
   $('#closeTokenActions').onclick = closeModal;
   $('#tokenSize').oninput = () => { $('#tokenSizeLabel').textContent = $('#tokenSize').value; };
   if (character) $('#openTokenSheet').onclick = () => { closeModal(); openSheet(character.id); };
   $('#saveTokenSize').onclick = async () => {
-    const value = Number($('#tokenSize').value), button = $('#saveTokenSize'); button.disabled = true;
+    const value = Number($('#tokenSize').value), color = $('#tokenColor').value, button = $('#saveTokenSize'); button.disabled = true;
     try {
-      if (isGuest) await sendGuestAsync({ type: 'token-size', tokenId: token.id, sizeSquares: value });
-      else { token.sizeSquares = value; save(); await window.confirmOnlineSave(); }
+      if (isGuest) { if (value !== size) await sendGuestAsync({ type: 'token-size', tokenId: token.id, sizeSquares: value }); if (color.toLowerCase() !== frameColor.toLowerCase()) await sendGuestAsync({ type: 'token-frame', tokenId: token.id, frame: color }); }
+      else { token.sizeSquares = value; token.frame = color; save(); await window.confirmOnlineSave(); }
       closeModal(); render(); toast('Tamanho do marcador salvo.');
     } catch (error) { button.disabled = false; toast(error.message); }
   };

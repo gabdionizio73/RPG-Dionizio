@@ -192,6 +192,19 @@
 .map-token.frame-red{border-color:#ed7771}
 .map-token.frame-blue{border-color:#70b9e9}
 .map-token.frame-green{border-color:#8ccf88}
+.entry-description{grid-column:1/-1;border:1px solid #40505b;border-radius:8px;padding:10px;color:#e9d6b0}
+.entry-description summary{cursor:pointer;font-weight:600}
+.entry-description textarea{display:block;width:100%;min-height:130px;margin-top:10px;padding:10px;background:#101920;border:1px solid #40505b;border-radius:7px;color:#f4eee2;font:inherit;resize:vertical}
+.attr-roll-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.attr-roll-tools input{width:80px;margin-left:8px}
+.attribute [data-roll-raw]{font-size:12px;margin-top:7px}
+.creature-search{max-width:360px;margin:0 0 16px}
+.bulk-list{max-height:55vh;overflow:auto;display:grid;gap:8px;margin:14px 0}
+.bulk-list label{display:block;padding:9px;border:1px solid #40505b;border-radius:7px;cursor:pointer}
+.bulk-list small{color:#9fb2ba}
+.creature-card[hidden],.idea-card[hidden]{display:none!important}
+.entry-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto}
+.character-spells [data-talent-detail]{display:block;text-align:left;padding:6px 0}
 .map-token.dead-token{filter:grayscale(1);opacity:.58;border-color:#89949b}
 .map-token.dead-token::after{content:'†';position:absolute;right:-5px;bottom:-7px;background:#151c23;border-radius:50%;padding:2px 5px;color:#ddd;font:700 13px Georgia,serif}
 .combat-card{grid-column:1/-1}

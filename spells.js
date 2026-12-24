@@ -6,7 +6,7 @@ sanitizeExtras=function(raw={}){
     name:cleanText(spell?.name,80),
     circle:cleanText(spell?.circle,30),
     cost:Math.max(0,Math.min(999,Math.trunc(num(spell?.cost)))),
-    description:cleanText(spell?.description,240)
+    description:cleanText(spell?.description,300000)
   })).filter(spell=>spell.name):[];
   return extra;
 };
@@ -24,7 +24,7 @@ collectExtras=function(form){
 };
 
 function spellRow(spell={}){
-  return `<div class="spell-row" data-spell-row><label>Magia<input data-spell-name maxlength="80" value="${esc(spell.name||'')}" placeholder="Nome da magia"></label><label>Círculo / nível<input data-spell-circle maxlength="30" value="${esc(spell.circle||'')}" placeholder="Ex.: 1º círculo"></label><label>Custo em PM<input data-spell-cost type="number" min="0" max="999" step="1" value="${Math.max(0,Math.min(999,Math.trunc(num(spell.cost,1))))}"></label><label class="spell-description">Efeito / observações<textarea data-spell-description maxlength="240" placeholder="Resumo do efeito">${esc(spell.description||'')}</textarea></label><button type="button" class="plain-button" data-remove-spell>Remover</button></div>`;
+  return `<div class="spell-row" data-spell-row><label>Magia<input data-spell-name maxlength="80" value="${esc(spell.name||'')}" placeholder="Nome da magia"></label><label>Círculo / nível<input data-spell-circle maxlength="30" value="${esc(spell.circle||'')}" placeholder="Ex.: 1º círculo"></label><label>Custo em PM<input data-spell-cost type="number" min="0" max="999" step="1" value="${Math.max(0,Math.min(999,Math.trunc(num(spell.cost,1))))}"></label><details class="entry-description"><summary>Descrição da magia</summary><textarea data-spell-description placeholder="Escreva a descrição completa">${esc(spell.description||'')}</textarea></details><button type="button" class="plain-button" data-remove-spell>Remover</button></div>`;
 }
 
 const openSheetBeforeSpells=openSheet;
@@ -44,7 +44,7 @@ renderCharacters=function(){
     const character=state.characters[index++];if(!character)return '</article>';
     const spells=sanitizeExtras(character).spells,pm=Math.max(0,num(character.mp));
     if(!spells.length)return '</article>';
-    return `<div class="character-spells"><h4>Magias <span>${pm} / ${Math.max(0,num(character.mpMax))} PM</span></h4>${spells.map((spell,i)=>`<div class="character-spell"><div><strong>${esc(spell.name)}</strong><small>${spell.circle?esc(spell.circle)+' · ':''}${spell.cost} PM${spell.description?' · '+esc(spell.description):''}</small></div><button type="button" class="button button-outline" data-cast-spell="${i}" data-caster="${esc(character.id)}" ${pm<spell.cost?'disabled title="PM insuficiente"':''}>Utilizar</button></div>`).join('')}</div></article>`;
+    return `<div class="character-spells"><h4>Magias <span>${pm} / ${Math.max(0,num(character.mpMax))} PM</span></h4>${spells.map((spell,i)=>`<div class="character-spell"><div><button type="button" class="plain-button" data-spell-detail="${i}" data-caster="${esc(character.id)}">${esc(spell.name)}</button><small>${spell.circle?esc(spell.circle)+' · ':''}${spell.cost} PM</small></div><button type="button" class="button button-outline" data-cast-spell="${i}" data-caster="${esc(character.id)}" ${pm<spell.cost?'disabled title="PM insuficiente"':''}>Utilizar</button></div>`).join('')}</div></article>`;
   });
 };
 
@@ -77,6 +77,7 @@ const bindViewBeforeSpells=bindView;
 bindView=function(){
   bindViewBeforeSpells();
   document.querySelectorAll('[data-cast-spell]').forEach(button=>button.onclick=()=>castSpell(button.dataset.caster,Number(button.dataset.castSpell)));
+  document.querySelectorAll('[data-spell-detail]').forEach(button=>button.onclick=()=>{const character=state.characters.find(c=>c.id===button.dataset.caster),spell=sanitizeExtras(character||{}).spells[Number(button.dataset.spellDetail)];if(!spell)return;modal(spell.name,`<p class="entry-text">${esc(spell.description||'Sem descrição cadastrada.')}</p>`,'<button class="button button-outline" id="closeSpellDetail">Fechar</button>');$('#closeSpellDetail').onclick=closeModal});
 };
 
 const renderPanelBeforeSpells=renderPanel;

@@ -190,7 +190,10 @@ async function flushSave() {
 window.confirmOnlineSave = async function () {
   clearTimeout(saveTimer);
   while (saving) await new Promise(resolve => setTimeout(resolve, 50));
-  if (savedGeneration < saveGeneration) await flushSave();
+  for (let attempt = 0; attempt < 3 && savedGeneration < saveGeneration; attempt++) {
+    await flushSave();
+    if (savedGeneration < saveGeneration) await new Promise(resolve => setTimeout(resolve, 350 * (attempt + 1)));
+  }
   if (savedGeneration < saveGeneration) throw new Error('A alteração ainda não foi salva na web. Tente novamente.');
   return true;
 };
