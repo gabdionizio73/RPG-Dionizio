@@ -18,7 +18,3 @@
 .map-stage .map-token.fullbody-token img.token-figure{display:block;width:100%;height:100%;object-fit:contain;border-radius:0;pointer-events:none;filter:drop-shadow(0 3px 3px #000b)}
 .map-stage .map-token.fullbody-token.dead-token{filter:grayscale(1);opacity:.6}
 @media(max-width:720px){.token-studio-layout{grid-template-columns:1fr}.token-studio-card{padding:17px}.token-studio-preview{order:-1}.token-studio-stage{min-height:250px}.token-studio-stage canvas{max-height:220px}}
-.studio-example{display:flex;gap:15px;align-items:center;padding:12px;border:1px solid #344756;border-radius:12px;background:#14202a;margin:12px 0 20px;color:#e7edf0}
-.studio-example img{width:76px;height:106px;object-fit:contain;background:#26323b;border-radius:8px}
-.studio-example p{margin:5px 0 9px;color:#a9c1d0;font-size:.86rem}
-@media(max-width:540px){.studio-example{align-items:flex-start}.studio-example img{width:60px;height:88px}}
