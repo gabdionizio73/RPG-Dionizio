@@ -36,6 +36,7 @@ openSheet=function(characterId){
     if(!form.reportValidity())return;
     const data={...readSheet(form,c.id),...collectExtras(form)};
     data.portrait=form.querySelector('#characterPreview img')?.src||'';
+    data.tokenArt=existing?.tokenArt||'';
     data.dead=role==='mestre' ? Boolean(form.querySelector('#sheetDead')?.checked) : Boolean(existing?.dead);
     if(isGuest){const button=$('#saveSheet');button.disabled=true;try{await sendGuestAsync({type:'character-save',character:data});closeModal();render();toast('Ficha salva na web.')}catch(error){button.disabled=false;toast(error.message)}return}
     if(role==='mestre')data.ownerUsername=$('#sheetOwner')?.value||undefined;

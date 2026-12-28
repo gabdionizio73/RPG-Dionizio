@@ -25,6 +25,8 @@
 .scene-summary .scene-empty{margin-top:16px}
 .scene-character-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:11px;margin-top:16px}
 .scene-character{min-width:0;display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #34434b;border-radius:11px;background:linear-gradient(135deg,#26333b,#1d282f)}
+.scene-character-editable{width:100%;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.scene-character-editable:hover,.scene-character-editable:focus-visible{border-color:#c9a366;background:linear-gradient(135deg,#2e3b42,#222e35);outline:none}
 .scene-portrait{width:62px;height:62px;flex:none;display:grid;place-items:center;overflow:hidden;border:2px solid #738987;border-radius:50%;background:#354950;color:#f1ead8;font-size:26px;font-weight:700;box-shadow:0 2px 10px #0005}
 .scene-portrait img{display:block;width:100%;height:100%;object-fit:cover}
 .scene-character.is-unconscious .scene-portrait,.scene-character.is-dead .scene-portrait{filter:grayscale(1);border-color:#7b8589}
@@ -39,6 +41,13 @@
 .scene-mp{background:#2e3b50}
 .scene-mp .scene-meter-fill{width:var(--scene-mp-width);background:#648dbb}
 .scene-character.is-dead .scene-hp{background:#080a0c}
+.scene-vital-editor{padding:14px 0;border-top:1px solid #35434b}
+.scene-vital-editor h3{margin:0 0 10px;font-size:14px;color:#f0dfbd}
+.scene-vital-quick{display:flex;gap:6px;align-items:center;margin-bottom:10px}
+.scene-vital-quick button{background:#293741;border:1px solid #52616a;border-radius:6px;color:#eeddbd;padding:8px;cursor:pointer}
+.scene-vital-quick input{width:90px;min-width:0;text-align:center;background:#111920;border:1px solid #52616a;border-radius:6px;color:#fff;padding:8px}
+.scene-vital-editor label{display:flex;align-items:center;gap:10px;font-size:12px;color:#aebec4}
+.scene-vital-editor label input{width:90px;background:#111920;border:1px solid #52616a;border-radius:6px;color:#fff;padding:8px}
 @media(max-width:560px){.scene-portrait{width:54px;height:54px}.scene-summary{padding:16px}}
 .music-resume-dock{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:80;max-width:min(92vw,540px);width:max-content;background:#17212a;border:1px solid #d0a35d;box-shadow:0 12px 35px #0009;border-radius:10px;color:#f0e5cf;padding:10px;display:flex;align-items:center;gap:12px;font-size:13px}
 .music-resume-dock[hidden]{display:none}

@@ -1,0 +1,20 @@
+.token-studio-card{padding:23px;background:#1b252d}
+.token-studio-header h2{margin:0 0 6px;color:#f0dfbd;font-size:18px}
+.token-studio-header p{margin:0 0 22px;color:#a2b1b7;font-size:13px}
+.token-studio-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(240px,.8fr);gap:25px}
+.token-studio-controls .field{margin-bottom:15px}
+.token-studio-controls input,.token-studio-controls select{background:#111920;border:1px solid #45535e;border-radius:7px;color:#edf0ec;padding:10px;min-height:41px;width:100%}
+.token-studio-controls input[type=color]{height:42px;padding:4px;cursor:pointer}
+.token-studio-controls input[type=file]{font-size:12px}
+.token-studio-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.token-studio-cape{display:flex;align-items:center;gap:9px;color:#bdc9ca;font-size:13px;margin:20px 0}
+.token-studio-cape input{width:17px;height:17px;min-height:0;accent-color:#d0a35d}
+.token-studio-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.token-studio-preview{border:1px solid #394953;border-radius:11px;background:#172129;padding:16px;text-align:center;align-self:start}
+.token-studio-stage{min-height:330px;display:grid;place-items:center;border-radius:8px;background-color:#26343b;background-image:linear-gradient(45deg,#ffffff0a 25%,transparent 25%),linear-gradient(-45deg,#ffffff0a 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ffffff0a 75%),linear-gradient(-45deg,transparent 75%,#ffffff0a 75%);background-size:24px 24px;background-position:0 0,0 12px,12px -12px,-12px 0}
+.token-studio-stage canvas{display:block;max-width:100%;max-height:300px;filter:drop-shadow(0 10px 8px #0008)}
+.token-studio-preview p{color:#aebcc1;font-size:12px;line-height:1.5;margin:13px 0 0}
+.map-stage .map-token.fullbody-token{height:calc(var(--token-grid-cell,45px)*var(--token-squares,1)*1.5);background:none!important;border:0!important;border-radius:0;box-shadow:none;overflow:visible;transform:translate(-50%,-65%)}
+.map-stage .map-token.fullbody-token img.token-figure{display:block;width:100%;height:100%;object-fit:contain;border-radius:0;pointer-events:none;filter:drop-shadow(0 3px 3px #000b)}
+.map-stage .map-token.fullbody-token.dead-token{filter:grayscale(1);opacity:.6}
+@media(max-width:720px){.token-studio-layout{grid-template-columns:1fr}.token-studio-card{padding:17px}.token-studio-preview{order:-1}.token-studio-stage{min-height:250px}.token-studio-stage canvas{max-height:220px}}

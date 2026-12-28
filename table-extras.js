@@ -73,13 +73,36 @@ function sceneSummary(){
     const life=hpMax?clamp(hp/hpMax):0,magic=mpMax?clamp(mp/mpMax):0;
     const dead=Boolean(token.dead),unconscious=!dead&&hp<=0;
     const status=dead?'Morto':unconscious?'Inconsciente':'';
-    return `<article class="scene-character ${dead?'is-dead':unconscious?'is-unconscious':''}" style="--scene-hp:${dead?'#080a0c':hpColor(life)};--scene-hp-width:${dead?100:life*100}%;--scene-mp-width:${magic*100}%">
+    const master=role==='mestre',tag=master?'button':'article';
+    return `<${tag} ${master?'type="button" data-scene-character="'+esc(c.id)+'"':''} class="scene-character ${master?'scene-character-editable':''} ${dead?'is-dead':unconscious?'is-unconscious':''}" style="--scene-hp:${dead?'#080a0c':hpColor(life)};--scene-hp-width:${dead?100:life*100}%;--scene-mp-width:${magic*100}%" ${master?`aria-label="Editar PV e PM de ${esc(c.name)}"`:''}>
       ${face(c,'scene-portrait')}
-      <div class="scene-character-details"><div class="scene-character-heading"><strong title="${esc(c.name)}">${esc(c.name)}</strong>${status?`<span class="scene-condition">${status}</span>`:''}</div>
-      <div class="scene-meter scene-hp" role="progressbar" aria-label="PV de ${esc(c.name)}" aria-valuemin="0" aria-valuemax="${hpMax}" aria-valuenow="${Math.max(0,Math.min(hp,hpMax))}"><div class="scene-meter-fill"></div><span>PV ${hp}/${hpMax}</span></div>
-      <div class="scene-meter scene-mp" role="progressbar" aria-label="PM de ${esc(c.name)}" aria-valuemin="0" aria-valuemax="${mpMax}" aria-valuenow="${Math.max(0,Math.min(mp,mpMax))}"><div class="scene-meter-fill"></div><span>PM ${mp}/${mpMax}</span></div></div></article>`;
+      <div class="scene-character-details"><div class="scene-character-heading"><strong title="${esc(c.name)}">${esc(c.name)}</strong>${master&&status?`<span class="scene-condition">${status}</span>`:''}</div>
+      <div class="scene-meter scene-hp" ${master?`role="progressbar" aria-label="PV de ${esc(c.name)}" aria-valuemin="0" aria-valuemax="${hpMax}" aria-valuenow="${Math.max(0,Math.min(hp,hpMax))}"`:`role="img" aria-label="Estado dos pontos de vida"`}><div class="scene-meter-fill"></div>${master?`<span>PV ${hp}/${hpMax}</span>`:''}</div>
+      <div class="scene-meter scene-mp" ${master?`role="progressbar" aria-label="PM de ${esc(c.name)}" aria-valuemin="0" aria-valuemax="${mpMax}" aria-valuenow="${Math.max(0,Math.min(mp,mpMax))}"`:`role="img" aria-label="Estado dos pontos de magia"`}><div class="scene-meter-fill"></div>${master?`<span>PM ${mp}/${mpMax}</span>`:''}</div></div></${tag}>`;
   }).join('');
-  return `<section class="card scene-summary"><div class="scene-summary-head"><div><h2>Cena em foco</h2><p>${hidden?'O mapa ainda nÃ£o foi revelado pelo mestre.':`${esc(activeMap().name)} Â· ${entries.length} personagem(ns) em cena`}</p></div><button type="button" class="button button-outline" data-scene-link="musica">MÃºsicas</button></div>${cards?`<div class="scene-character-grid">${cards}</div>`:`<p class="scene-empty">${hidden?'Os personagens aparecerÃ£o quando o mapa for revelado.':role==='mestre'?'Coloque personagens no mapa para acompanhar PV e PM.':'Seus personagens neste mapa aparecerÃ£o aqui.'}</p>`}</section>`;
+  return `<section class="card scene-summary"><div class="scene-summary-head"><div><h2>Cena em foco</h2><p>${hidden?'O mapa ainda não foi revelado pelo mestre.':`${esc(activeMap().name)} · ${entries.length} personagem(ns) em cena`}</p></div><button type="button" class="button button-outline" data-scene-link="musica">Músicas</button></div>${cards?`<div class="scene-character-grid">${cards}</div>`:`<p class="scene-empty">${hidden?'Os personagens aparecerão quando o mapa for revelado.':role==='mestre'?'Coloque personagens no mapa para acompanhar PV e PM.':'Seus personagens neste mapa aparecerão aqui.'}</p>`}</section>`;
+}
+function openSceneVitals(characterId){
+  if(role!=='mestre')return;
+  const character=state.characters.find(c=>c.id===characterId);
+  if(!character)return;
+  const resource=(key,label)=>`<div class="scene-vital-editor"><h3>${label}</h3><div class="scene-vital-quick"><button type="button" data-vital-change="${key}" data-amount="-5">−5</button><button type="button" data-vital-change="${key}" data-amount="-1">−1</button><input id="scene-${key}" type="number" min="0" max="9999" step="1" value="${Math.max(0,num(character[key]))}" aria-label="${label} atual"><button type="button" data-vital-change="${key}" data-amount="1">+1</button><button type="button" data-vital-change="${key}" data-amount="5">+5</button></div><label>Máximo <input id="scene-${key}Max" type="number" min="0" max="9999" step="1" value="${Math.max(0,num(character[key+'Max']))}"></label></div>`;
+  modal(`PV e PM · ${character.name}`,`<p class="field-help">Ajuste os recursos do personagem nesta cena. Os jogadores veem apenas as barras coloridas.</p>${resource('hp','Pontos de vida')}${resource('mp','Pontos de magia')}`,`<button type="button" class="button button-outline" id="sceneVitalsCancel">Cancelar</button><button type="button" class="button button-gold" id="sceneVitalsSave">Salvar PV e PM</button>`);
+  $('#sceneVitalsCancel').onclick=closeModal;
+  document.querySelectorAll('[data-vital-change]').forEach(button=>button.onclick=()=>{const input=$('#scene-'+button.dataset.vitalChange);input.value=Math.max(0,Math.min(9999,num(input.value)+Number(button.dataset.amount)))});
+  $('#sceneVitalsSave').onclick=async()=>{
+    const values={};
+    for(const key of ['hp','mp'])for(const suffix of ['','Max']){
+      const input=$('#scene-'+key+suffix),value=Number(input.value);
+      if(!Number.isInteger(value)||value<0||value>9999)return toast('Use valores inteiros entre 0 e 9999.');
+      values[key+suffix]=value;
+    }
+    const previous={hp:character.hp,hpMax:character.hpMax,mp:character.mp,mpMax:character.mpMax};
+    Object.assign(character,values);
+    const button=$('#sceneVitalsSave');button.disabled=true;
+    try{save();await window.confirmOnlineSave();closeModal();render();toast('PV e PM atualizados.')}
+    catch(error){Object.assign(character,previous);button.disabled=false;toast(error.message)}
+  };
 }
 renderTable=function(){let html=tableExtrasRender();html=html.replace('<div class="map-footer">','<div class="group-actions" id="groupActions" hidden><span id="groupCount"></span><button type="button" class="button button-danger" id="groupDelete">Apagar selecionados</button><button type="button" class="button button-outline" id="groupDeselect">Desmarcar</button></div><div class="map-footer">');const start='<div class="table-layout"><section class="card map-main-card';if(html.includes(start))html=html.replace(start,'<div class="table-layout"><div class="map-column"><section class="card map-main-card').replace('<div class="side-stack">',`${sceneSummary()}</div><div class="side-stack">`);return html;};
 const tableExtrasGuide=renderGuide;
@@ -130,5 +153,5 @@ function bindMusicCard(){
   updateTableAudio();
 }
 const tableExtrasBind=bindView;
-bindView=function(){tableExtrasBind();if(view==='mesa'){bindGroupSelection();document.querySelectorAll('[data-scene-link]').forEach(b=>b.onclick=()=>{view=b.dataset.sceneLink;location.hash=view;render()})}if(view==='musica')bindMusicCard();else previewAudio.pause()};
+bindView=function(){tableExtrasBind();if(view==='mesa'){bindGroupSelection();document.querySelectorAll('[data-scene-link]').forEach(b=>b.onclick=()=>{view=b.dataset.sceneLink;location.hash=view;render()});document.querySelectorAll('[data-scene-character]').forEach(b=>b.onclick=()=>openSceneVitals(b.dataset.sceneCharacter))}if(view==='musica')bindMusicCard();else previewAudio.pause()};
 setInterval(()=>{if(!onlineReady)return;updateTableAudio();if(view==='musica'){const m=musicSetting();const minute=document.querySelector('#musicNow');if(minute&&m.trackId){const t=musicTracks().find(x=>x.id===m.trackId);minute.textContent=(t?.name||'Faixa removida')+' · '+Math.floor(musicSeconds(m)/60)+':'+String(Math.floor(musicSeconds(m)%60)).padStart(2,'0')}}},1000);
