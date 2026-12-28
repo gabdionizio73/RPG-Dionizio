@@ -16,4 +16,16 @@
 .music-card input[type=range]{width:160px;accent-color:#d0a35d}
 .music-card .music-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .music-card .field-help{line-height:1.5;font-size:14px}
+.table-layout{align-items:start}
+.map-column{min-width:0;display:grid;gap:14px;align-content:start}
+.scene-summary{padding:17px 20px;display:flex;gap:18px;justify-content:space-between;align-items:center;flex-wrap:wrap;background:#1b252d}
+.scene-summary h2{font-size:16px;margin:0 0 5px;color:#f0dfbd}
+.scene-summary p{font-size:13px;color:#9eafb6;margin:0}
+.scene-summary .scene-empty{margin-top:8px}
+.scene-token-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.scene-token-list span{border:1px solid #45545c;background:#23313a;border-radius:20px;padding:5px 9px;font-size:12px;color:#e8e6dc}
+.scene-actions{display:flex;gap:8px;flex-wrap:wrap}
+.music-resume-dock{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:80;max-width:min(92vw,540px);width:max-content;background:#17212a;border:1px solid #d0a35d;box-shadow:0 12px 35px #0009;border-radius:10px;color:#f0e5cf;padding:10px;display:flex;align-items:center;gap:12px;font-size:13px}
+.music-resume-dock[hidden]{display:none}
 @media(max-width:560px){.music-card{padding:18px}.music-card #musicName,.music-card #musicUrl{flex-basis:100%}}
+@media(max-width:560px){.music-resume-dock{width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center;text-align:center}}

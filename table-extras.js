@@ -7,11 +7,15 @@ let selectedTableTokens = new Set();
 let tableAudio = new Audio();
 let previewAudio = new Audio();
 let heardMusicKey = '';
-let tableAudioAllowed = false;
+let tableAudioAllowed = sessionStorage.getItem('arton-audio-enabled') === '1';
 tableAudio.loop = true;
 tableAudio.preload = 'none';
 previewAudio.preload = 'none';
-previewAudio.loop = true;
+previewAudio.loop = false;
+tableAudio.addEventListener('loadedmetadata',()=>{if(onlineReady)updateTableAudio()});
+function resumeAfterInteraction(){if(onlineReady&&musicSetting().playing&&!tableAudioAllowed&&sessionStorage.getItem('arton-audio-enabled')==='1'){tableAudioAllowed=true;updateTableAudio()}}
+document.addEventListener('pointerdown',resumeAfterInteraction,true);
+document.addEventListener('keydown',resumeAfterInteraction,true);
 function musicTracks(){return [...BUILTIN_MUSIC,...(Array.isArray(state.room?.musicTracks)?state.room.musicTracks:[])];}
 function musicSetting(){return state.room?.music || {trackId:'',playing:false,position:0,startedAt:0};}
 function musicSeconds(m){return m.playing?Math.max(0,(Date.now()-Number(m.startedAt||Date.now()))/1000):Math.max(0,Number(m.position)||0);}
@@ -27,10 +31,17 @@ function updateTableAudio(){
   const at=musicSeconds(m),duration=tableAudio.duration;
   const target=Number.isFinite(duration)&&duration>0?at%duration:at;
   if(tableAudio.readyState>0&&Math.abs(tableAudio.currentTime-target)>2)try{tableAudio.currentTime=target}catch{}
-  if(tableAudioAllowed)tableAudio.play().catch(()=>{tableAudioAllowed=false;showMusicUnlock()});
+  if(tableAudioAllowed)tableAudio.play().then(()=>showMusicUnlock()).catch(()=>{tableAudioAllowed=false;showMusicUnlock()});
   else showMusicUnlock();
 }
-function showMusicUnlock(){const b=document.querySelector('#musicUnlock');if(b)b.hidden=!musicSetting().playing;}
+function showMusicUnlock(){
+  const active=!!musicSetting().playing&&!tableAudioAllowed;
+  const b=document.querySelector('#musicUnlock');if(b)b.hidden=!active;
+  let dock=document.querySelector('#musicResumeDock');
+  if(!dock){dock=document.createElement('div');dock.id='musicResumeDock';dock.className='music-resume-dock';dock.innerHTML='<span id="musicResumeLabel"></span><button type="button" class="button button-gold" id="musicResume">Retomar áudio</button>';document.body.append(dock);dock.querySelector('#musicResume').onclick=()=>{tableAudioAllowed=true;sessionStorage.setItem('arton-audio-enabled','1');updateTableAudio()};}
+  dock.hidden=!active;
+  if(active){const track=musicTracks().find(t=>t.id===musicSetting().trackId),seconds=Math.floor(musicSeconds(musicSetting()));dock.querySelector('#musicResumeLabel').textContent=`${track?.name||'Música da mesa'} · ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}. Toque para ouvir daqui.`;}
+}
 function musicCard(){
   const master=role==='mestre',m=musicSetting(),tracks=musicTracks(),current=tracks.find(t=>t.id===m.trackId);
   return `<section class="card music-card"><h2>Faixas da campanha</h2><p class="field-help">${master?'Escolha a faixa e o ponto de início para todos.':'O mestre escolhe a faixa. Seu volume só muda neste navegador.'}</p>
@@ -39,7 +50,13 @@ function musicCard(){
     <div class="music-row"><label for="musicVolume">Meu volume</label><input id="musicVolume" type="range" min="0" max="100" value="${Math.round(localMusicVolume()*100)}"><output id="musicVolumeLabel">${Math.round(localMusicVolume()*100)}%</output><button type="button" class="button button-outline" id="musicUnlock" hidden>Ouvir música</button></div></section>`;
 }
 const tableExtrasRender=renderTable;
-renderTable=function(){let html=tableExtrasRender();return html.replace('<div class="map-footer">','<div class="group-actions" id="groupActions" hidden><span id="groupCount"></span><button type="button" class="button button-danger" id="groupDelete">Apagar selecionados</button><button type="button" class="button button-outline" id="groupDeselect">Desmarcar</button></div><div class="map-footer">');};
+function sceneSummary(){
+  const hidden=role==='jogador'&&state.room.mapHidden;
+  const tokens=hidden?[]:tokensOnCurrentMap();
+  const names=tokens.slice(0,8).map(t=>{const character=state.characters.find(c=>c.id===t.characterId);const creature=state.creatures?.find(c=>c.id===t.creatureId);return esc(character?.name||t.name||creature?.name||'Marcador')});
+  return `<section class="card scene-summary"><div><h2>Cena em foco</h2><p>${hidden?'O mapa ainda não foi revelado pelo mestre.':`${esc(activeMap().name)} · ${tokens.length} marcador(es) na cena.`}</p>${names.length?`<div class="scene-token-list">${names.map(name=>`<span>${name}</span>`).join('')}${tokens.length>8?`<span>+${tokens.length-8}</span>`:''}</div>`:'<p class="scene-empty">Quando houver personagens no mapa, eles aparecem aqui.</p>'}</div><div class="scene-actions">${role==='mestre'?'<button type="button" class="button button-gold" data-scene-link="imersivo">Testar perspectiva</button>':''}<button type="button" class="button button-outline" data-scene-link="musica">Músicas</button></div></section>`;
+}
+renderTable=function(){let html=tableExtrasRender();html=html.replace('<div class="map-footer">','<div class="group-actions" id="groupActions" hidden><span id="groupCount"></span><button type="button" class="button button-danger" id="groupDelete">Apagar selecionados</button><button type="button" class="button button-outline" id="groupDeselect">Desmarcar</button></div><div class="map-footer">');const start='<div class="table-layout"><section class="card map-main-card';if(html.includes(start))html=html.replace(start,'<div class="table-layout"><div class="map-column"><section class="card map-main-card').replace('<div class="side-stack">',`${sceneSummary()}</div><div class="side-stack">`);return html;};
 const tableExtrasGuide=renderGuide;
 renderGuide=function(){return view==='musica'?`<div class="page music-page">${heading('Músicas','Trilha sonora da campanha e volume individual.')}${musicCard()}</div>`:tableExtrasGuide();};
 function refreshGroupUI(){const box=document.querySelector('#groupActions');if(!box)return;box.hidden=role!=='mestre'||!selectedTableTokens.size;document.querySelector('#groupCount').textContent=`${selectedTableTokens.size} selecionado(s) · arraste um deles para mover o grupo`;document.querySelectorAll('#mapStage .map-token').forEach(el=>el.classList.toggle('group-selected',selectedTableTokens.has(el.dataset.token)));}
@@ -76,11 +93,11 @@ function bindGroupSelection(){
 function bindMusicCard(){
   if(view!=='musica')return;
   const vol=document.querySelector('#musicVolume');if(vol)vol.oninput=()=>{const n=Number(vol.value)/100;localStorage.setItem('arton-music-volume',String(n));tableAudio.volume=n;document.querySelector('#musicVolumeLabel').textContent=vol.value+'%'};
-  const unlock=document.querySelector('#musicUnlock');if(unlock)unlock.onclick=()=>{tableAudioAllowed=true;updateTableAudio();unlock.hidden=true};
+  const unlock=document.querySelector('#musicUnlock');if(unlock)unlock.onclick=()=>{tableAudioAllowed=true;sessionStorage.setItem('arton-audio-enabled','1');updateTableAudio();unlock.hidden=true};
   if(role==='mestre'){
     const select=document.querySelector('#musicTrack');
     document.querySelector('#musicPreview').onclick=()=>{const track=musicTracks().find(t=>t.id===select.value);if(!track)return toast('Escolha uma faixa para ouvir.');if(previewAudio.src!==new URL(track.url,location.href).href)previewAudio.src=track.url;previewAudio.volume=.22;previewAudio.currentTime=0;previewAudio.play().catch(()=>toast('Não foi possível tocar a prévia. Confira o link.'))};
-    document.querySelector('#musicStart').onclick=()=>{const track=musicTracks().find(t=>t.id===select.value);if(!track)return toast('Escolha uma faixa.');const pos=Math.max(0,Math.min(10800,Number(document.querySelector('#musicMinute').value)||0))*60;state.room.music={trackId:track.id,playing:true,position:pos,startedAt:Date.now()-pos*1000};previewAudio.pause();tableAudioAllowed=true;save();updateTableAudio();render()};
+    document.querySelector('#musicStart').onclick=()=>{const track=musicTracks().find(t=>t.id===select.value);if(!track)return toast('Escolha uma faixa.');const pos=Math.max(0,Math.min(10800,Number(document.querySelector('#musicMinute').value)||0))*60;state.room.music={trackId:track.id,playing:true,position:pos,startedAt:Date.now()-pos*1000};previewAudio.pause();tableAudioAllowed=true;sessionStorage.setItem('arton-audio-enabled','1');save();updateTableAudio();render()};
     document.querySelector('#musicPause').onclick=()=>{const m=musicSetting();state.room.music={...m,playing:false,position:musicSeconds(m)};save();updateTableAudio();render()};
     document.querySelector('#musicAdd').onclick=()=>{const name=document.querySelector('#musicName').value.trim(),url=document.querySelector('#musicUrl').value.trim();if(!name||!validAudioLink(url))return toast('Informe um nome e um link HTTPS direto para .mp3, .ogg ou .wav.');(state.room.musicTracks ||= []).push({id:crypto.randomUUID(),name,url});save();render();toast('Faixa adicionada.')};
     document.querySelectorAll('[data-remove-music]').forEach(b=>b.onclick=()=>{const id=b.dataset.removeMusic;state.room.musicTracks=(state.room.musicTracks||[]).filter(t=>t.id!==id);if(state.room.music?.trackId===id)state.room.music={trackId:'',playing:false,position:0,startedAt:0};save();render()});
@@ -88,5 +105,5 @@ function bindMusicCard(){
   updateTableAudio();
 }
 const tableExtrasBind=bindView;
-bindView=function(){tableExtrasBind();if(view==='mesa')bindGroupSelection();if(view==='musica')bindMusicCard()};
+bindView=function(){tableExtrasBind();if(view==='mesa'){bindGroupSelection();document.querySelectorAll('[data-scene-link]').forEach(b=>b.onclick=()=>{view=b.dataset.sceneLink;location.hash=view;render()})}if(view==='musica')bindMusicCard();else previewAudio.pause()};
 setInterval(()=>{if(!onlineReady)return;updateTableAudio();if(view==='musica'){const m=musicSetting();const minute=document.querySelector('#musicNow');if(minute&&m.trackId){const t=musicTracks().find(x=>x.id===m.trackId);minute.textContent=(t?.name||'Faixa removida')+' · '+Math.floor(musicSeconds(m)/60)+':'+String(Math.floor(musicSeconds(m)%60)).padStart(2,'0')}}},1000);
