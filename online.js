@@ -180,7 +180,8 @@ async function flushSave() {
   for (const t of onlineBaseline?.tokens || []) if (!snapshot.tokens.some(x => x.id === t.id)) changedTokenIds.push(t.id);
   try {
     const visibilityChanged = snapshot.room.mapHidden !== onlineBaseline?.room?.mapHidden;
-    const result = await api('rooms/' + encodeURIComponent(onlineInvite), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: snapshot, baseRevision: onlineRevision, changedCharacterIds, changedTokenIds, visibilityChanged }) });
+    const musicChanged = JSON.stringify([snapshot.room.music,snapshot.room.musicTracks]) !== JSON.stringify([onlineBaseline?.room?.music,onlineBaseline?.room?.musicTracks]);
+    const result = await api('rooms/' + encodeURIComponent(onlineInvite), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: snapshot, baseRevision: onlineRevision, changedCharacterIds, changedTokenIds, visibilityChanged, musicChanged }) });
     onlineRevision = result.revision; onlineBaseline = structuredClone(result.state); savedGeneration = generation;
     if (saveGeneration === generation && !window.mapInteractionActive) { state = result.state; saveLabel('● Salvo na web'); if ($('#modalRoot')?.hidden && !document.activeElement?.matches('input,textarea')) render(); }
   } catch (error) { saveLabel('● Falha ao salvar na web'); toast(error.message); setTimeout(flushSave, 5000); }

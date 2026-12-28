@@ -1,0 +1,5 @@
+.map-stage .selection-box{position:absolute;z-index:30;border:2px solid #eac16e;background:rgba(234,193,110,.2);pointer-events:none}
+.map-token.group-selected{outline:3px solid #f8d990;outline-offset:3px;box-shadow:0 0 0 6px rgba(248,217,144,.35)}
+.group-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-top:1px solid rgba(255,255,255,.12)}
+.group-actions[hidden]{display:none}
+.music-card{padding:18px}.music-card h2{margin:0 0 10px}.music-card .music-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.music-card select{min-width:150px;max-width:100%;flex:1}.music-card input[type=range]{width:130px}.music-card input[type=number]{width:80px}.music-card .music-list{max-height:150px;overflow:auto}.music-card .music-list button{margin:3px}.music-card .field-help{line-height:1.4}
