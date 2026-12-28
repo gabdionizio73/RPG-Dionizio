@@ -53,13 +53,13 @@ const tableExtrasRender=renderTable;
 function sceneSummary(){
   const hidden=role==='jogador'&&state.room.mapHidden;
   const seen=new Set();
-  const entries=(hidden?[]:tokensOnCurrentMap()).flatMap(token=>{
+  const localEntries=(hidden?[]:tokensOnCurrentMap()).flatMap(token=>{
     const character=state.characters.find(c=>c.id===token.characterId);
     if(!character||seen.has(character.id))return [];
-    if(role==='jogador'&&(!loginName||character.ownerUsername!==loginName))return [];
     seen.add(character.id);
     return [{character,token}];
   });
+  const entries=role==='jogador'&&isGuest?(hidden?[]:(state.sceneRoster||[]).map(character=>({character,token:{dead:character.dead}}))):localEntries;
   const clamp=value=>Math.max(0,Math.min(1,value));
   const hpColor=ratio=>{
     const stops=[[0,[191,65,63]],[.15,[204,86,70]],[.55,[202,166,82]],[.9,[179,197,112]],[1,[151,199,163]]];
@@ -69,18 +69,21 @@ function sceneSummary(){
     return `rgb(${first.map((part,i)=>Math.round(part+(last[i]-part)*mix)).join(',')})`;
   };
   const cards=entries.map(({character:c,token})=>{
-    const hp=num(c.hp),hpMax=Math.max(0,num(c.hpMax)),mp=num(c.mp),mpMax=Math.max(0,num(c.mpMax));
-    const life=hpMax?clamp(hp/hpMax):0,magic=mpMax?clamp(mp/mpMax):0;
-    const dead=Boolean(token.dead),unconscious=!dead&&hp<=0;
+    const visibleCharacter=state.characters.find(item=>item.id===c.id);
+    const own=role==='mestre'||Boolean(loginName&&visibleCharacter?.ownerUsername===loginName);
+    const ownCharacter=own?visibleCharacter:null;
+    const hp=num(ownCharacter?.hp),hpMax=Math.max(0,num(ownCharacter?.hpMax)),mp=num(ownCharacter?.mp),mpMax=Math.max(0,num(ownCharacter?.mpMax));
+    const life=ownCharacter?(hpMax?clamp(hp/hpMax):0):clamp(num(c.hpRatio)),magic=ownCharacter?(mpMax?clamp(mp/mpMax):0):clamp(num(c.mpRatio));
+    const dead=Boolean(token.dead),unconscious=!dead&&life<=0;
     const status=dead?'Morto':unconscious?'Inconsciente':'';
-    const master=role==='mestre',tag=master?'button':'article';
+    const master=role==='mestre',tag=master?'button':'article',showNumbers=master||own;
     return `<${tag} ${master?'type="button" data-scene-character="'+esc(c.id)+'"':''} class="scene-character ${master?'scene-character-editable':''} ${dead?'is-dead':unconscious?'is-unconscious':''}" style="--scene-hp:${dead?'#080a0c':hpColor(life)};--scene-hp-width:${dead?100:life*100}%;--scene-mp-width:${magic*100}%" ${master?`aria-label="Editar PV e PM de ${esc(c.name)}"`:''}>
       ${face(c,'scene-portrait')}
       <div class="scene-character-details"><div class="scene-character-heading"><strong title="${esc(c.name)}">${esc(c.name)}</strong>${master&&status?`<span class="scene-condition">${status}</span>`:''}</div>
-      <div class="scene-meter scene-hp" ${master?`role="progressbar" aria-label="PV de ${esc(c.name)}" aria-valuemin="0" aria-valuemax="${hpMax}" aria-valuenow="${Math.max(0,Math.min(hp,hpMax))}"`:`role="img" aria-label="Estado dos pontos de vida"`}><div class="scene-meter-fill"></div>${master?`<span>PV ${hp}/${hpMax}</span>`:''}</div>
-      <div class="scene-meter scene-mp" ${master?`role="progressbar" aria-label="PM de ${esc(c.name)}" aria-valuemin="0" aria-valuemax="${mpMax}" aria-valuenow="${Math.max(0,Math.min(mp,mpMax))}"`:`role="img" aria-label="Estado dos pontos de magia"`}><div class="scene-meter-fill"></div>${master?`<span>PM ${mp}/${mpMax}</span>`:''}</div></div></${tag}>`;
+      <div class="scene-meter scene-hp" ${showNumbers?`role="progressbar" aria-label="PV de ${esc(c.name)}" aria-valuemin="0" aria-valuemax="${hpMax}" aria-valuenow="${Math.max(0,Math.min(hp,hpMax))}"`:`role="img" aria-label="Estado dos pontos de vida"`}><div class="scene-meter-fill"></div>${showNumbers?`<span>PV ${hp}/${hpMax}</span>`:''}</div>
+      <div class="scene-meter scene-mp" ${showNumbers?`role="progressbar" aria-label="PM de ${esc(c.name)}" aria-valuemin="0" aria-valuemax="${mpMax}" aria-valuenow="${Math.max(0,Math.min(mp,mpMax))}"`:`role="img" aria-label="Estado dos pontos de magia"`}><div class="scene-meter-fill"></div>${showNumbers?`<span>PM ${mp}/${mpMax}</span>`:''}</div></div></${tag}>`;
   }).join('');
-  return `<section class="card scene-summary"><div class="scene-summary-head"><div><h2>Cena em foco</h2><p>${hidden?'O mapa ainda não foi revelado pelo mestre.':`${esc(activeMap().name)} · ${entries.length} personagem(ns) em cena`}</p></div><button type="button" class="button button-outline" data-scene-link="musica">Músicas</button></div>${cards?`<div class="scene-character-grid">${cards}</div>`:`<p class="scene-empty">${hidden?'Os personagens aparecerão quando o mapa for revelado.':role==='mestre'?'Coloque personagens no mapa para acompanhar PV e PM.':'Seus personagens neste mapa aparecerão aqui.'}</p>`}</section>`;
+  return `<section class="card scene-summary"><div class="scene-summary-head"><div><h2>Cena em foco</h2><p>${hidden?'O mapa ainda não foi revelado pelo mestre.':`${esc(activeMap().name)} · ${entries.length} personagem(ns) em cena`}</p></div><button type="button" class="button button-outline" data-scene-link="musica">Músicas</button></div>${cards?`<div class="scene-character-grid">${cards}</div>`:`<p class="scene-empty">${hidden?'Os personagens aparecerão quando o mapa for revelado.':role==='mestre'?'Coloque personagens no mapa para acompanhar PV e PM.':'Os personagens deste mapa aparecerão aqui.'}</p>`}</section>`;
 }
 function openSceneVitals(characterId){
   if(role!=='mestre')return;
