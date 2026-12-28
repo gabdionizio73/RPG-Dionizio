@@ -147,7 +147,7 @@ function bindMapControls(){
     apply();persist();
   });
   stage.onpointerdown=e=>{
-    if(e.button!==0||e.target.closest('.map-token'))return;
+    if((e.button!==0&&e.button!==2)||(e.button===0&&e.target.closest('.map-token')))return;
     e.preventDefault();
     const start={x:e.clientX,y:e.clientY,cx:camera.x,cy:camera.y};
     window.mapInteractionActive=true;
@@ -156,6 +156,7 @@ function bindMapControls(){
     const stop=()=>{stage.removeEventListener('pointermove',move);stage.removeEventListener('pointerup',stop);stage.removeEventListener('pointercancel',stop);stage.classList.remove('panning');persist();window.mapInteractionActive=false};
     stage.addEventListener('pointermove',move);stage.addEventListener('pointerup',stop);stage.addEventListener('pointercancel',stop);
   };
+  stage.oncontextmenu=e=>e.preventDefault();
   if(role!=='mestre')return;
   surface.querySelectorAll('.map-token').forEach(el=>{
     el.onpointerdown=e=>{
