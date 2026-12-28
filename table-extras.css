@@ -41,6 +41,9 @@
 .scene-mp{background:#2e3b50}
 .scene-mp .scene-meter-fill{width:var(--scene-mp-width);background:#648dbb}
 .scene-character.is-dead .scene-hp{background:#080a0c}
+.scene-npc-summary{margin-top:16px}
+.scene-npc .scene-meter-fill{width:100%}
+.scene-npc-kind{flex:none;color:#9fb5bd;font-size:10px}
 .scene-vital-editor{padding:14px 0;border-top:1px solid #35434b}
 .scene-vital-editor h3{margin:0 0 10px;font-size:14px;color:#f0dfbd}
 .scene-vital-quick{display:flex;gap:6px;align-items:center;margin-bottom:10px}
