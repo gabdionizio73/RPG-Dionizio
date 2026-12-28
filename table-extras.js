@@ -52,9 +52,34 @@ function musicCard(){
 const tableExtrasRender=renderTable;
 function sceneSummary(){
   const hidden=role==='jogador'&&state.room.mapHidden;
-  const tokens=hidden?[]:tokensOnCurrentMap();
-  const names=tokens.slice(0,8).map(t=>{const character=state.characters.find(c=>c.id===t.characterId);const creature=state.creatures?.find(c=>c.id===t.creatureId);return esc(character?.name||t.name||creature?.name||'Marcador')});
-  return `<section class="card scene-summary"><div><h2>Cena em foco</h2><p>${hidden?'O mapa ainda não foi revelado pelo mestre.':`${esc(activeMap().name)} · ${tokens.length} marcador(es) na cena.`}</p>${names.length?`<div class="scene-token-list">${names.map(name=>`<span>${name}</span>`).join('')}${tokens.length>8?`<span>+${tokens.length-8}</span>`:''}</div>`:'<p class="scene-empty">Quando houver personagens no mapa, eles aparecem aqui.</p>'}</div><div class="scene-actions">${role==='mestre'?'<button type="button" class="button button-gold" data-scene-link="imersivo">Testar perspectiva</button>':''}<button type="button" class="button button-outline" data-scene-link="musica">Músicas</button></div></section>`;
+  const seen=new Set();
+  const entries=(hidden?[]:tokensOnCurrentMap()).flatMap(token=>{
+    const character=state.characters.find(c=>c.id===token.characterId);
+    if(!character||seen.has(character.id))return [];
+    if(role==='jogador'&&(!loginName||character.ownerUsername!==loginName))return [];
+    seen.add(character.id);
+    return [{character,token}];
+  });
+  const clamp=value=>Math.max(0,Math.min(1,value));
+  const hpColor=ratio=>{
+    const stops=[[0,[191,65,63]],[.15,[204,86,70]],[.55,[202,166,82]],[.9,[179,197,112]],[1,[151,199,163]]];
+    const upper=stops.findIndex(stop=>ratio<=stop[0]);
+    if(upper<=0)return 'rgb(191,65,63)';
+    const [from,first]=stops[upper-1],[to,last]=stops[upper],mix=(ratio-from)/(to-from);
+    return `rgb(${first.map((part,i)=>Math.round(part+(last[i]-part)*mix)).join(',')})`;
+  };
+  const cards=entries.map(({character:c,token})=>{
+    const hp=num(c.hp),hpMax=Math.max(0,num(c.hpMax)),mp=num(c.mp),mpMax=Math.max(0,num(c.mpMax));
+    const life=hpMax?clamp(hp/hpMax):0,magic=mpMax?clamp(mp/mpMax):0;
+    const dead=Boolean(token.dead),unconscious=!dead&&hp<=0;
+    const status=dead?'Morto':unconscious?'Inconsciente':'';
+    return `<article class="scene-character ${dead?'is-dead':unconscious?'is-unconscious':''}" style="--scene-hp:${dead?'#080a0c':hpColor(life)};--scene-hp-width:${dead?100:life*100}%;--scene-mp-width:${magic*100}%">
+      ${face(c,'scene-portrait')}
+      <div class="scene-character-details"><div class="scene-character-heading"><strong title="${esc(c.name)}">${esc(c.name)}</strong>${status?`<span class="scene-condition">${status}</span>`:''}</div>
+      <div class="scene-meter scene-hp" role="progressbar" aria-label="PV de ${esc(c.name)}" aria-valuemin="0" aria-valuemax="${hpMax}" aria-valuenow="${Math.max(0,Math.min(hp,hpMax))}"><div class="scene-meter-fill"></div><span>PV ${hp}/${hpMax}</span></div>
+      <div class="scene-meter scene-mp" role="progressbar" aria-label="PM de ${esc(c.name)}" aria-valuemin="0" aria-valuemax="${mpMax}" aria-valuenow="${Math.max(0,Math.min(mp,mpMax))}"><div class="scene-meter-fill"></div><span>PM ${mp}/${mpMax}</span></div></div></article>`;
+  }).join('');
+  return `<section class="card scene-summary"><div class="scene-summary-head"><div><h2>Cena em foco</h2><p>${hidden?'O mapa ainda nÃ£o foi revelado pelo mestre.':`${esc(activeMap().name)} Â· ${entries.length} personagem(ns) em cena`}</p></div><button type="button" class="button button-outline" data-scene-link="musica">MÃºsicas</button></div>${cards?`<div class="scene-character-grid">${cards}</div>`:`<p class="scene-empty">${hidden?'Os personagens aparecerÃ£o quando o mapa for revelado.':role==='mestre'?'Coloque personagens no mapa para acompanhar PV e PM.':'Seus personagens neste mapa aparecerÃ£o aqui.'}</p>`}</section>`;
 }
 renderTable=function(){let html=tableExtrasRender();html=html.replace('<div class="map-footer">','<div class="group-actions" id="groupActions" hidden><span id="groupCount"></span><button type="button" class="button button-danger" id="groupDelete">Apagar selecionados</button><button type="button" class="button button-outline" id="groupDeselect">Desmarcar</button></div><div class="map-footer">');const start='<div class="table-layout"><section class="card map-main-card';if(html.includes(start))html=html.replace(start,'<div class="table-layout"><div class="map-column"><section class="card map-main-card').replace('<div class="side-stack">',`${sceneSummary()}</div><div class="side-stack">`);return html;};
 const tableExtrasGuide=renderGuide;
