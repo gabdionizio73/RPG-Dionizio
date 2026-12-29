@@ -90,11 +90,18 @@ function mapWorldPoint(event,stage){
 function mapScreenPoint(event,stage){const r=stage.getBoundingClientRect();return {x:Math.max(0,Math.min(r.width,event.clientX-r.left)),y:Math.max(0,Math.min(r.height,event.clientY-r.top))}}
 function fixed(n){return Number(n.toFixed(2))}
 let pendingArea=null;
+let squareDraftStart=null;
 function squareDimensions(stage){
   const width=Math.max(1,Math.min(60,Number($('#areaWidth')?.value)||1));
   const height=Math.max(1,Math.min(60,Number($('#areaHeight')?.value)||width));
   const cell=mapContentRect(stage).width/GRID_COLUMNS*mapCamera().scale;
   return {width,height,pxWidth:Math.ceil(width/METRES_PER_SQUARE)*cell,pxHeight:Math.ceil(height/METRES_PER_SQUARE)*cell};
+}
+function draggedSquare(stage,start,end){
+  const cell=mapContentRect(stage).width/GRID_COLUMNS*mapCamera().scale;
+  const width=Math.min(60,Math.max(1,Math.ceil(Math.abs(end.x-start.x)/cell-1e-9))*METRES_PER_SQUARE);
+  const height=Math.min(60,Math.max(1,Math.ceil(Math.abs(end.y-start.y)/cell-1e-9))*METRES_PER_SQUARE);
+  return {x:end.x<start.x?start.x-Math.ceil(width/METRES_PER_SQUARE)*cell:start.x,y:end.y<start.y?start.y-Math.ceil(height/METRES_PER_SQUARE)*cell:start.y,width,height,pxWidth:Math.ceil(width/METRES_PER_SQUARE)*cell,pxHeight:Math.ceil(height/METRES_PER_SQUARE)*cell};
 }
 function mapContentRect(stage){
   const width=stage.clientWidth,height=stage.clientHeight,image=stage.querySelector('.map-image');
@@ -111,18 +118,19 @@ function updateMapOverlayBounds(stage){
   }
   renderMapGrid(stage);
 }
-function drawMeasurement(stage,start,end,kind){
+function drawMeasurement(stage,start,end,kind,manualSquare=false){
   const svg=$('#measureOverlay');if(!svg)return;
   const width=stage.clientWidth,height=stage.clientHeight,cell=mapContentRect(stage).width/GRID_COLUMNS*mapCamera().scale;
   const dx=end.x-start.x,dy=end.y-start.y,distance=Math.hypot(dx,dy);
-  const squares=distance?Math.max(1,Math.ceil(distance/cell-1e-9)):0;
+  const squares=Math.max(1,Math.ceil(distance/cell-1e-9));
   const radius=squares*cell,ux=distance?dx/distance:1,uy=distance?dy/distance:0;
   const metres=squares*METRES_PER_SQUARE;
   svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
-  let shape='';
+  let shape='',sideX=start.x,sideY=start.y,square=null;
   if(kind==='square'){
-    const area=squareDimensions(stage);
-    shape=`<rect x="${fixed(start.x)}" y="${fixed(start.y)}" width="${fixed(area.pxWidth)}" height="${fixed(area.pxHeight)}"/>`;
+    square=manualSquare?{x:start.x,y:start.y,...squareDimensions(stage)}:draggedSquare(stage,start,end);
+    if(!manualSquare){$('#areaWidth').value=square.width;$('#areaHeight').value=square.height}
+    shape=`<rect x="${fixed(square.x)}" y="${fixed(square.y)}" width="${fixed(square.pxWidth)}" height="${fixed(square.pxHeight)}"/>`;
   }
   else if(kind==='radius')shape=`<circle cx="${fixed(start.x)}" cy="${fixed(start.y)}" r="${fixed(radius)}"/>`;
   else if(kind==='cone'){
@@ -135,8 +143,15 @@ function drawMeasurement(stage,start,end,kind){
   }
   svg.innerHTML=`<g class="measure-shape">${shape}</g><circle class="measure-origin" cx="${fixed(start.x)}" cy="${fixed(start.y)}" r="5"/>`;
   const label={line:'Linha',cone:'Cone de 90°',radius:'Raio',square:'Quadrado'}[kind];
-  $('#measureResult').textContent=kind==='square'?`Quadrado: ${squareDimensions(stage).width} m de largura × ${squareDimensions(stage).height} m de altura`:`${label}: ${squares} quadrado${squares===1?'':'s'} = ${metres.toLocaleString('pt-BR')} m${kind==='line'?' · largura 1,5 m':''}`;
-  if(kind==='square')svg.innerHTML+=`<text class="measure-side-label" x="${fixed(Math.min(width-85,start.x+squareDimensions(stage).pxWidth+8))}" y="${fixed(Math.min(height-8,start.y+squareDimensions(stage).pxHeight/2))}">${squareDimensions(stage).height} m</text><text class="measure-side-label" x="${fixed(Math.min(width-85,start.x+squareDimensions(stage).pxWidth/2))}" y="${fixed(Math.max(16,start.y-8))}">${squareDimensions(stage).width} m</text>`;
+  $('#measureResult').textContent=kind==='square'?`Quadrado: ${square.width} m de largura × ${square.height} m de altura`:`${label}: ${squares} quadrado${squares===1?'':'s'} = ${metres.toLocaleString('pt-BR')} m${kind==='line'?' · largura 1,5 m':''}`;
+  if(kind==='square'){
+    sideX=square.x+square.pxWidth+8;sideY=square.y+square.pxHeight/2;
+    svg.innerHTML+=`<text class="measure-side-label" x="${fixed(Math.min(width-65,Math.max(4,sideX)))}" y="${fixed(Math.min(height-8,Math.max(16,sideY)))}">${square.height} m</text><text class="measure-side-label" x="${fixed(Math.min(width-65,Math.max(4,square.x+square.pxWidth/2)))}" y="${fixed(Math.max(16,square.y-8))}">${square.width} m</text>`;
+  }else{
+    sideX=start.x+ux*radius+8;sideY=start.y+uy*radius-8;
+    svg.innerHTML+=`<text class="measure-side-label" x="${fixed(Math.min(width-65,Math.max(4,sideX)))}" y="${fixed(Math.min(height-8,Math.max(16,sideY)))}">${metres.toLocaleString('pt-BR')} m</text>`;
+  }
+  return square;
 }
 function mapMarks(){state.room.mapMarks ||= {};return state.room.mapMarks}
 function renderMapGrid(stage){
@@ -255,9 +270,10 @@ function bindMapTools(){
   });mapGridObserver.observe(stage);
   renderMapMarks();
   renderMapPings();
-  const choose=value=>{activeMapTool=value;pendingArea=null;document.querySelectorAll('[data-map-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mapTool===value)));stage.classList.toggle('tool-active',value!=='move');stage.classList.toggle('measuring',['line','cone','radius','square'].includes(value));$('#measureOverlay').innerHTML='';$('#measureResult').textContent='1 quadrado = 1,5 m';$('#confirmArea').hidden=!['line','cone','radius','square'].includes(value);document.querySelectorAll('.square-size').forEach(el=>el.hidden=value!=='square');renderMapPings()};
+  const choose=value=>{activeMapTool=value;pendingArea=null;squareDraftStart=null;document.querySelectorAll('[data-map-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mapTool===value)));stage.classList.toggle('tool-active',value!=='move');stage.classList.toggle('measuring',['line','cone','radius','square'].includes(value));$('#measureOverlay').innerHTML='';$('#measureResult').textContent='1 quadrado = 1,5 m';$('#confirmArea').hidden=!['line','cone','radius','square'].includes(value);document.querySelectorAll('.square-size').forEach(el=>el.hidden=value!=='square');renderMapPings()};
   if(role!=='mestre'&&activeMapTool==='pencil')activeMapTool='move';
   choose(activeMapTool);
+  for(const id of ['#areaWidth','#areaHeight'])$(id).addEventListener('input',()=>{if(!pendingArea||pendingArea.kind!=='square'||!squareDraftStart)return;const dimensions=squareDimensions(stage);pendingArea.width=dimensions.width;pendingArea.height=dimensions.height;drawMeasurement(stage,squareDraftStart,squareDraftStart,'square',true)});
   document.querySelectorAll('[data-map-tool]').forEach(button=>button.onclick=()=>{
     if(button.dataset.mapTool==='finger'&&activeMapTool==='finger'){
       clearOwnMapPing();choose(role==='mestre'?'move':'line');return;
@@ -268,7 +284,7 @@ function bindMapTools(){
     if(event.button!==2||![...activeMapPings.values()].some(ping=>ping.map===state.room.map&&(role==='mestre'||ping.author===loginName)))return;
     event.preventDefault();clearOwnMapPing();
   });
-  $('#clearMeasure').onclick=()=>{pendingArea=null;$('#measureOverlay').innerHTML='';$('#measureResult').textContent='1 quadrado = 1,5 m';if(typeof clearSharedMeasure==='function')clearSharedMeasure()};
+  $('#clearMeasure').onclick=()=>{pendingArea=null;squareDraftStart=null;$('#measureOverlay').innerHTML='';$('#measureResult').textContent='1 quadrado = 1,5 m';if(typeof clearSharedMeasure==='function')clearSharedMeasure()};
   $('#confirmArea').onclick=async()=>{if(!pendingArea||pendingArea.map!==state.room.map)return toast('Desenhe a área no mapa antes de confirmar.');const area={...pendingArea,id:crypto.randomUUID()};const button=$('#confirmArea');button.disabled=true;try{if(isGuest)await sendGuestAsync({type:'area-confirm',area});else{(state.room.lockedAreas ||= []).push(area);save();await window.confirmOnlineSave()}pendingArea=null;if(typeof clearSharedMeasure==='function')clearSharedMeasure();render();toast('Área confirmada no mapa.')}catch(error){button.disabled=false;toast(error.message)}};
   if(role==='mestre'){
     $('#undoMapMark').onclick=()=>{const marks=mapMarks()[state.room.map]||[];marks.pop();renderMapMarks();save()};
@@ -297,7 +313,7 @@ function bindMapTools(){
       if(kind==='pencil'){
         if(stroke.length===1)stroke.push([fixed(Math.min(100,stroke[0][0]+.2)),stroke[0][1]]);
         const marks=mapMarks()[state.room.map]||[];marks.push(stroke);if(marks.length>60)marks.shift();mapMarks()[state.room.map]=marks;renderMapMarks();save();
-      }else {const end=mapScreenPoint(ev,stage);drawMeasurement(stage,start,end,kind);const rect=stage.getBoundingClientRect();const origin=mapWorldPoint({clientX:rect.left+start.x,clientY:rect.top+start.y},stage),target=mapWorldPoint({clientX:rect.left+end.x,clientY:rect.top+end.y},stage);pendingArea={map:state.room.map,kind,x:fixed(origin.x),y:fixed(origin.y),...(kind==='square'?{width:squareDimensions(stage).width,height:squareDimensions(stage).height}:{endX:fixed(target.x),endY:fixed(target.y)})};if(kind!=='square'&&typeof publishMeasure==='function')publishMeasure(stage,start,end,kind)}
+      }else {const end=mapScreenPoint(ev,stage),square=drawMeasurement(stage,start,end,kind);const rect=stage.getBoundingClientRect(),areaStart=square?{x:square.x,y:square.y}:start;const origin=mapWorldPoint({clientX:rect.left+areaStart.x,clientY:rect.top+areaStart.y},stage),target=mapWorldPoint({clientX:rect.left+end.x,clientY:rect.top+end.y},stage);pendingArea={map:state.room.map,kind,x:fixed(origin.x),y:fixed(origin.y),...(square?{width:square.width,height:square.height}:{endX:fixed(target.x),endY:fixed(target.y)})};squareDraftStart=square?areaStart:null;if(kind!=='square'&&typeof publishMeasure==='function')publishMeasure(stage,start,end,kind)}
     };
     stage.addEventListener('pointermove',move);stage.addEventListener('pointerup',stop);stage.addEventListener('pointercancel',stop);
   },true);
