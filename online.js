@@ -177,13 +177,15 @@ async function flushSave() {
   for (const c of onlineBaseline?.characters || []) if (!snapshot.characters.some(x => x.id === c.id)) changedCharacterIds.push(c.id);
   const beforeTokens = new Map((onlineBaseline?.tokens || []).map(t => [t.id, JSON.stringify(t)]));
   const changedTokenIds = snapshot.tokens.filter(t => beforeTokens.get(t.id) !== JSON.stringify(t)).map(t => t.id);
+  const previousTokens = new Map((onlineBaseline?.tokens || []).map(t => [t.id, t]));
+  const changedTokenFields = Object.fromEntries(snapshot.tokens.filter(t => changedTokenIds.includes(t.id)).map(t => [t.id, Object.keys(t).filter(key => key !== 'id' && JSON.stringify(t[key]) !== JSON.stringify(previousTokens.get(t.id)?.[key]))]));
   for (const t of onlineBaseline?.tokens || []) if (!snapshot.tokens.some(x => x.id === t.id)) changedTokenIds.push(t.id);
   try {
     const visibilityChanged = snapshot.room.mapHidden !== onlineBaseline?.room?.mapHidden;
     const musicChanged = JSON.stringify([snapshot.room.music,snapshot.room.musicTracks]) !== JSON.stringify([onlineBaseline?.room?.music,onlineBaseline?.room?.musicTracks]);
     const areasChanged = JSON.stringify(snapshot.room.lockedAreas||[]) !== JSON.stringify(onlineBaseline?.room?.lockedAreas||[]);
     const removedAreaIds=(onlineBaseline?.room?.lockedAreas||[]).filter(area=>!(snapshot.room.lockedAreas||[]).some(item=>item.id===area.id)).map(area=>area.id);
-    const result = await api('rooms/' + encodeURIComponent(onlineInvite), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: snapshot, baseRevision: onlineRevision, changedCharacterIds, changedTokenIds, visibilityChanged, musicChanged, areasChanged, removedAreaIds }) });
+    const result = await api('rooms/' + encodeURIComponent(onlineInvite), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: snapshot, baseRevision: onlineRevision, changedCharacterIds, changedTokenFields, changedTokenIds, visibilityChanged, musicChanged, areasChanged, removedAreaIds }) });
     onlineRevision = result.revision; onlineBaseline = structuredClone(result.state); savedGeneration = generation;
     if (saveGeneration === generation && !window.mapInteractionActive) { state = result.state; saveLabel('● Salvo na web'); if ($('#modalRoot')?.hidden && !document.activeElement?.matches('input,textarea')) render(); }
   } catch (error) { saveLabel('● Falha ao salvar na web'); toast(error.message); setTimeout(flushSave, 5000); }

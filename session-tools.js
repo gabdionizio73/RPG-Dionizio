@@ -292,7 +292,7 @@ function bindMapTools(){
     $('#removeArea').onclick=()=>{const areas=state.room.lockedAreas||[];const index=areas.findLastIndex(area=>area.map===state.room.map);if(index<0)return toast('Nenhuma área neste mapa.');areas.splice(index,1);save();render()};
   }
   stage.addEventListener('pointerdown',event=>{
-    if(event.target.closest('.owned-token'))return;
+    if(event.target.closest('.owned-token')&&!['line','cone','radius','square'].includes(activeMapTool))return;
     if(activeMapTool==='move'||event.button!==0)return;
     event.preventDefault();event.stopPropagation();
     const kind=activeMapTool;

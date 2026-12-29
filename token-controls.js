@@ -55,8 +55,9 @@ openTokenActions = function(token) {
   $('#saveTokenSize').onclick = async () => {
     const value = Number($('#tokenSize').value), color = $('#tokenColor').value, button = $('#saveTokenSize'); button.disabled = true; button.textContent='Salvando...';
     try {
-      if (isGuest) { if (value !== size) await sendGuestAsync({ type: 'token-size', tokenId: token.id, sizeSquares: value }); if (color.toLowerCase() !== frameColor.toLowerCase()) await sendGuestAsync({ type: 'token-frame', tokenId: token.id, frame: color }); }
-      else { token.sizeSquares = value; token.frame = color; save(); await window.confirmOnlineSave(); }
+      const changedSize=value !== size,changedFrame=color.toLowerCase() !== frameColor.toLowerCase();
+      if (isGuest) { if(changedSize||changedFrame)await sendGuestAsync({ type: 'token-appearance', tokenId: token.id, ...(changedSize?{sizeSquares:value}:{}), ...(changedFrame?{frame:color}:{}) }); }
+      else if(changedSize||changedFrame) { if(changedSize)token.sizeSquares=value;if(changedFrame)token.frame=color;save();await window.confirmOnlineSave(); }
       closeModal(); render(); toast('Tamanho do marcador salvo.');
     } catch (error) { button.disabled = false; button.textContent='Salvar alterações'; toast(error.message); }
   };
@@ -76,6 +77,7 @@ function bindOwnTokenDrag() {
   stage.querySelectorAll('.owned-token').forEach(el => {
     el.onpointerdown = event => {
       if (event.button !== 0) return;
+      if (['line','cone','radius','square'].includes(activeMapTool)) return;
       const token = state.tokens.find(t => t.id === el.dataset.token);
       if (!token || !state.characters.some(c => c.id === token.characterId && c.ownerUsername === loginName)) return;
       event.preventDefault(); event.stopPropagation();
@@ -113,6 +115,6 @@ bindView = function() {
   if (view === 'mesa') bindOwnTokenDrag();
   const add = $('#addOwnToken'); if (add) add.onclick = openOwnTokenPicker;
   if (isGuest && view === 'mesa') $('#mapStage')?.querySelectorAll('.owned-token').forEach(el => el.onkeydown = event => {
-    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); const token = state.tokens.find(t => t.id === el.dataset.token); if (token) openTokenActions(token); }
+    if ((event.key === 'Enter' || event.key === ' ') && !['line','cone','radius','square'].includes(activeMapTool)) { event.preventDefault(); const token = state.tokens.find(t => t.id === el.dataset.token); if (token) openTokenActions(token); }
   });
 };

@@ -4,4 +4,5 @@
 .map-stage.viewer .map-token.owned-token{pointer-events:auto;cursor:grab}
 .map-stage.viewer .map-token.owned-token.dragging{cursor:grabbing}
 .map-stage.tool-active .map-token.owned-token{cursor:grab}
+.map-stage.measuring .map-token.owned-token{cursor:crosshair}
 .map-stage .map-token:focus-visible{outline:3px solid #fff;outline-offset:3px}
