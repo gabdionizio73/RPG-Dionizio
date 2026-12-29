@@ -18,6 +18,9 @@
 .map-ping small{position:absolute;top:32px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#1b2730e8;border:1px solid #f5cb84;border-radius:5px;color:#fff3d7;padding:1px 4px;font-size:10px;font-weight:700}
 @keyframes ping-pop{from{opacity:0}to{opacity:1}}
 .measure-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;overflow:hidden}
+.measure-side-label{fill:#fff2c8;font:700 14px sans-serif;paint-order:stroke;stroke:#162027;stroke-width:3px}
+.square-size{display:flex;align-items:center;gap:5px;color:#e7d7b8;font-size:12px}.square-size input{width:58px;background:#111920;border:1px solid #52616b;border-radius:6px;color:#fff;padding:5px}
+.locked-areas{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:visible}.locked-area{fill:#f1bd6440;stroke:#f5d08d;stroke-width:2;pointer-events:none}.locked-side-label{fill:#ffe6ad;stroke:#17222b;stroke-width:3;paint-order:stroke;font:700 13px sans-serif}
 .measure-shape{fill:#f5c86540;stroke:#f9d58e;stroke-width:2;stroke-dasharray:6 4}
 .measure-origin{fill:#fff2cf;stroke:#543817;stroke-width:2}
 .session-note{margin:10px 0;padding:10px;border:1px solid #42505a;border-radius:9px;background:#18232b}

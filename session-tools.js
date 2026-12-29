@@ -89,6 +89,13 @@ function mapWorldPoint(event,stage){
 }
 function mapScreenPoint(event,stage){const r=stage.getBoundingClientRect();return {x:Math.max(0,Math.min(r.width,event.clientX-r.left)),y:Math.max(0,Math.min(r.height,event.clientY-r.top))}}
 function fixed(n){return Number(n.toFixed(2))}
+let pendingArea=null;
+function squareDimensions(stage){
+  const width=Math.max(1,Math.min(60,Number($('#areaWidth')?.value)||1));
+  const height=Math.max(1,Math.min(60,Number($('#areaHeight')?.value)||width));
+  const cell=mapContentRect(stage).width/GRID_COLUMNS*mapCamera().scale;
+  return {width,height,pxWidth:Math.ceil(width/METRES_PER_SQUARE)*cell,pxHeight:Math.ceil(height/METRES_PER_SQUARE)*cell};
+}
 function mapContentRect(stage){
   const width=stage.clientWidth,height=stage.clientHeight,image=stage.querySelector('.map-image');
   if(!image?.naturalWidth)return {left:0,top:0,width,height};
@@ -113,7 +120,11 @@ function drawMeasurement(stage,start,end,kind){
   const metres=squares*METRES_PER_SQUARE;
   svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
   let shape='';
-  if(kind==='radius')shape=`<circle cx="${fixed(start.x)}" cy="${fixed(start.y)}" r="${fixed(radius)}"/>`;
+  if(kind==='square'){
+    const area=squareDimensions(stage);
+    shape=`<rect x="${fixed(start.x)}" y="${fixed(start.y)}" width="${fixed(area.pxWidth)}" height="${fixed(area.pxHeight)}"/>`;
+  }
+  else if(kind==='radius')shape=`<circle cx="${fixed(start.x)}" cy="${fixed(start.y)}" r="${fixed(radius)}"/>`;
   else if(kind==='cone'){
     const angle=Math.atan2(uy,ux),parts=[];
     for(let i=0;i<=24;i++){const a=angle-Math.PI/4+i*Math.PI/48;parts.push(`${fixed(start.x+Math.cos(a)*radius)} ${fixed(start.y+Math.sin(a)*radius)}`)}
@@ -123,8 +134,9 @@ function drawMeasurement(stage,start,end,kind){
     shape=`<path d="M ${fixed(x-uy*half)} ${fixed(y+ux*half)} L ${fixed(ex-uy*half)} ${fixed(ey+ux*half)} L ${fixed(ex+uy*half)} ${fixed(ey-ux*half)} L ${fixed(x+uy*half)} ${fixed(y-ux*half)} Z"/>`;
   }
   svg.innerHTML=`<g class="measure-shape">${shape}</g><circle class="measure-origin" cx="${fixed(start.x)}" cy="${fixed(start.y)}" r="5"/>`;
-  const label={line:'Linha',cone:'Cone de 90°',radius:'Raio'}[kind];
-  $('#measureResult').textContent=`${label}: ${squares} quadrado${squares===1?'':'s'} = ${metres.toLocaleString('pt-BR')} m${kind==='line'?' · largura 1,5 m':''}`;
+  const label={line:'Linha',cone:'Cone de 90°',radius:'Raio',square:'Quadrado'}[kind];
+  $('#measureResult').textContent=kind==='square'?`Quadrado: ${squareDimensions(stage).width} m de largura × ${squareDimensions(stage).height} m de altura`:`${label}: ${squares} quadrado${squares===1?'':'s'} = ${metres.toLocaleString('pt-BR')} m${kind==='line'?' · largura 1,5 m':''}`;
+  if(kind==='square')svg.innerHTML+=`<text class="measure-side-label" x="${fixed(Math.min(width-85,start.x+squareDimensions(stage).pxWidth+8))}" y="${fixed(Math.min(height-8,start.y+squareDimensions(stage).pxHeight/2))}">${squareDimensions(stage).height} m</text><text class="measure-side-label" x="${fixed(Math.min(width-85,start.x+squareDimensions(stage).pxWidth/2))}" y="${fixed(Math.max(16,start.y-8))}">${squareDimensions(stage).width} m</text>`;
 }
 function mapMarks(){state.room.mapMarks ||= {};return state.room.mapMarks}
 function renderMapGrid(stage){
@@ -136,6 +148,34 @@ function renderMapGrid(stage){
   for(let y=cell;y<height;y+=cell)paths.push(`M 0 ${fixed(y)} H ${width}`);
   svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
   svg.innerHTML=`<path d="${paths.join(' ')}"/>`;
+  const locked=$('#lockedAreas');
+  if(locked){
+    locked.style.left=content.left+'px';locked.style.top=content.top+'px';locked.style.width=width+'px';locked.style.height=height+'px';
+    locked.setAttribute('viewBox',`0 0 ${width} ${height}`);
+    locked.innerHTML=(state.room.lockedAreas||[]).filter(area=>area.map===state.room.map).map(area=>{
+      const kind=area.kind||'square',x=num(area.x)*width/100,y=num(area.y)*height/100;
+      let shape='',label='',lx=x,ly=y;
+      if(kind==='square'){
+        const w=Math.ceil(num(area.width)/METRES_PER_SQUARE)*cell,h=Math.ceil(num(area.height)/METRES_PER_SQUARE)*cell;
+        shape=`<rect x="${fixed(x)}" y="${fixed(y)}" width="${fixed(w)}" height="${fixed(h)}"/>`;
+        label=`${num(area.width)} × ${num(area.height)} m`;lx=x+w+8;ly=y+h/2;
+      }else{
+        const dx=num(area.endX)*width/100-x,dy=num(area.endY)*height/100-y,distance=Math.hypot(dx,dy);
+        const squares=Math.max(1,Math.ceil(distance/cell-1e-9)),r=squares*cell,ux=distance?dx/distance:1,uy=distance?dy/distance:0;
+        label=`${squares*METRES_PER_SQUARE} m`;lx=x+ux*r+8;ly=y+uy*r;
+        if(kind==='radius')shape=`<circle cx="${fixed(x)}" cy="${fixed(y)}" r="${fixed(r)}"/>`;
+        else if(kind==='cone'){
+          const angle=Math.atan2(uy,ux),parts=[];
+          for(let i=0;i<=24;i++){const a=angle-Math.PI/4+i*Math.PI/48;parts.push(`${fixed(x+Math.cos(a)*r)} ${fixed(y+Math.sin(a)*r)}`)}
+          shape=`<path d="M ${fixed(x)} ${fixed(y)} L ${parts.join(' L ')} Z"/>`;
+        }else{
+          const half=cell/2,ex=x+ux*r,ey=y+uy*r;
+          shape=`<path d="M ${fixed(x-uy*half)} ${fixed(y+ux*half)} L ${fixed(ex-uy*half)} ${fixed(ey+ux*half)} L ${fixed(ex+uy*half)} ${fixed(ey-ux*half)} L ${fixed(x+uy*half)} ${fixed(y-ux*half)} Z"/>`;
+        }
+      }
+      return `<g class="locked-area">${shape}<text class="locked-side-label" x="${fixed(Math.min(width-45,Math.max(4,lx)))}" y="${fixed(Math.min(height-6,Math.max(14,ly)))}">${esc(label)}</text></g>`;
+    }).join('');
+  }
 }
 function renderMapMarks(draft){
   const svg=$('#mapDrawings');if(!svg)return;
@@ -196,9 +236,9 @@ const tableBeforeSessionTools=renderTable;
 renderTable=function(){
   let html=tableBeforeSessionTools();
   if(role==='jogador'&&state.room.mapHidden)return html;
-  const toolbar=`<div class="map-toolbox" aria-label="Ferramentas do mapa">${toolButton('move','Mover')}${toolButton('line','Linha')}${toolButton('cone','Cone')}${toolButton('radius','Raio')}${toolButton('pencil','✎ Grifar',true)}${toolButton('finger','👆 Apontar')}<button class="plain-button" id="clearMeasure" type="button">Limpar régua</button>${role==='mestre'?'<button class="plain-button" id="undoMapMark" type="button">Desfazer grifo</button><button class="plain-button" id="clearMapMarks" type="button">Limpar grifos</button>':''}<output id="measureResult">1 quadrado = 1,5 m</output></div>`;
+  const toolbar=`<div class="map-toolbox" aria-label="Ferramentas do mapa">${toolButton('move','Mover')}${toolButton('line','Linha')}${toolButton('cone','Cone')}${toolButton('radius','Raio')}${toolButton('square','Quadrado')}${toolButton('pencil','✎ Grifar',true)}${toolButton('finger','👆 Apontar')}<label class="square-size">Largura <input id="areaWidth" type="number" min="1" max="60" step="0.5" value="12"> m</label><label class="square-size">Altura <input id="areaHeight" type="number" min="1" max="60" step="0.5" value="12"> m</label><button class="button button-gold" id="confirmArea" type="button" hidden>Confirmar área</button><button class="plain-button" id="clearMeasure" type="button">Limpar régua</button>${role==='mestre'?'<button class="plain-button" id="undoMapMark" type="button">Desfazer grifo</button><button class="plain-button" id="clearMapMarks" type="button">Limpar grifos</button><button class="plain-button" id="removeArea" type="button">Remover última área</button>':''}<output id="measureResult">1 quadrado = 1,5 m</output></div>`;
   html=html.replace('<div class="map-footer">',toolbar+'<div class="map-footer">');
-  if(html.includes('class="map-surface'))html=html.replace('<div class="map-decor"></div>','<div class="map-decor"></div><svg id="mapGrid" class="map-grid" aria-hidden="true"></svg><svg id="mapDrawings" class="map-drawings" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg><div id="mapPings" class="map-pings" aria-live="polite"></div>');
+  if(html.includes('class="map-surface'))html=html.replace('<div class="map-decor"></div>','<div class="map-decor"></div><svg id="mapGrid" class="map-grid" aria-hidden="true"></svg><svg id="mapDrawings" class="map-drawings" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg><svg id="lockedAreas" class="locked-areas" aria-hidden="true"></svg><div id="mapPings" class="map-pings" aria-live="polite"></div>');
   return html;
 };
 function bindMapTools(){
@@ -215,7 +255,7 @@ function bindMapTools(){
   });mapGridObserver.observe(stage);
   renderMapMarks();
   renderMapPings();
-  const choose=value=>{activeMapTool=value;document.querySelectorAll('[data-map-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mapTool===value)));stage.classList.toggle('tool-active',value!=='move');stage.classList.toggle('measuring',['line','cone','radius'].includes(value));$('#measureOverlay').innerHTML='';$('#measureResult').textContent='1 quadrado = 1,5 m';renderMapPings()};
+  const choose=value=>{activeMapTool=value;pendingArea=null;document.querySelectorAll('[data-map-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mapTool===value)));stage.classList.toggle('tool-active',value!=='move');stage.classList.toggle('measuring',['line','cone','radius','square'].includes(value));$('#measureOverlay').innerHTML='';$('#measureResult').textContent='1 quadrado = 1,5 m';$('#confirmArea').hidden=!['line','cone','radius','square'].includes(value);document.querySelectorAll('.square-size').forEach(el=>el.hidden=value!=='square');renderMapPings()};
   if(role!=='mestre'&&activeMapTool==='pencil')activeMapTool='move';
   choose(activeMapTool);
   document.querySelectorAll('[data-map-tool]').forEach(button=>button.onclick=()=>{
@@ -228,10 +268,12 @@ function bindMapTools(){
     if(event.button!==2||![...activeMapPings.values()].some(ping=>ping.map===state.room.map&&(role==='mestre'||ping.author===loginName)))return;
     event.preventDefault();clearOwnMapPing();
   });
-  $('#clearMeasure').onclick=()=>{$('#measureOverlay').innerHTML='';$('#measureResult').textContent='1 quadrado = 1,5 m';if(typeof clearSharedMeasure==='function')clearSharedMeasure()};
+  $('#clearMeasure').onclick=()=>{pendingArea=null;$('#measureOverlay').innerHTML='';$('#measureResult').textContent='1 quadrado = 1,5 m';if(typeof clearSharedMeasure==='function')clearSharedMeasure()};
+  $('#confirmArea').onclick=async()=>{if(!pendingArea||pendingArea.map!==state.room.map)return toast('Desenhe a área no mapa antes de confirmar.');const area={...pendingArea,id:crypto.randomUUID()};const button=$('#confirmArea');button.disabled=true;try{if(isGuest)await sendGuestAsync({type:'area-confirm',area});else{(state.room.lockedAreas ||= []).push(area);save();await window.confirmOnlineSave()}pendingArea=null;if(typeof clearSharedMeasure==='function')clearSharedMeasure();render();toast('Área confirmada no mapa.')}catch(error){button.disabled=false;toast(error.message)}};
   if(role==='mestre'){
     $('#undoMapMark').onclick=()=>{const marks=mapMarks()[state.room.map]||[];marks.pop();renderMapMarks();save()};
     $('#clearMapMarks').onclick=()=>{if(!confirm('Limpar todos os grifos deste mapa?'))return;mapMarks()[state.room.map]=[];renderMapMarks();save()};
+    $('#removeArea').onclick=()=>{const areas=state.room.lockedAreas||[];const index=areas.findLastIndex(area=>area.map===state.room.map);if(index<0)return toast('Nenhuma área neste mapa.');areas.splice(index,1);save();render()};
   }
   stage.addEventListener('pointerdown',event=>{
     if(event.target.closest('.owned-token'))return;
@@ -255,7 +297,7 @@ function bindMapTools(){
       if(kind==='pencil'){
         if(stroke.length===1)stroke.push([fixed(Math.min(100,stroke[0][0]+.2)),stroke[0][1]]);
         const marks=mapMarks()[state.room.map]||[];marks.push(stroke);if(marks.length>60)marks.shift();mapMarks()[state.room.map]=marks;renderMapMarks();save();
-      }else {const end=mapScreenPoint(ev,stage);drawMeasurement(stage,start,end,kind);if(typeof publishMeasure==='function')publishMeasure(stage,start,end,kind)}
+      }else {const end=mapScreenPoint(ev,stage);drawMeasurement(stage,start,end,kind);const rect=stage.getBoundingClientRect();const origin=mapWorldPoint({clientX:rect.left+start.x,clientY:rect.top+start.y},stage),target=mapWorldPoint({clientX:rect.left+end.x,clientY:rect.top+end.y},stage);pendingArea={map:state.room.map,kind,x:fixed(origin.x),y:fixed(origin.y),...(kind==='square'?{width:squareDimensions(stage).width,height:squareDimensions(stage).height}:{endX:fixed(target.x),endY:fixed(target.y)})};if(kind!=='square'&&typeof publishMeasure==='function')publishMeasure(stage,start,end,kind)}
     };
     stage.addEventListener('pointermove',move);stage.addEventListener('pointerup',stop);stage.addEventListener('pointercancel',stop);
   },true);

@@ -175,7 +175,7 @@ function bindMapControls(){
         token.y=Math.max(0,Math.min(100,50+((ev.clientY-r.top-r.height/2-camera.y*r.height)/camera.scale)/r.height*100));
         el.style.left=token.x+'%';el.style.top=token.y+'%';
       };
-      const stop=ev=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',stop);el.removeEventListener('pointercancel',stop);el.classList.remove('dragging');if(moved){if(typeof showTokenTrail==='function')showTokenTrail(surface,originX,originY,token.x,token.y);save()}else if(ev.type==='pointerup'&&typeof openTokenActions==='function')openTokenActions(token);window.mapInteractionActive=false};
+      const stop=ev=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',stop);el.removeEventListener('pointercancel',stop);el.classList.remove('dragging');if(moved){const combat=state.room.combat;if(combat?.active&&combat.entries?.[combat.turn]?.tokenId===token.id){combat.ghosts ||= {};combat.ghosts[token.id] ||= {x:originX,y:originY}}if(typeof showTokenTrail==='function')showTokenTrail(surface,originX,originY,token.x,token.y);save();render()}else if(ev.type==='pointerup'&&typeof openTokenActions==='function')openTokenActions(token);window.mapInteractionActive=false};
       el.addEventListener('pointermove',move);el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop);
     };
   });

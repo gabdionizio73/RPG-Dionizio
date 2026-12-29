@@ -56,3 +56,6 @@
 .music-resume-dock[hidden]{display:none}
 @media(max-width:560px){.music-card{padding:18px}.music-card #musicName,.music-card #musicUrl{flex-basis:100%}}
 @media(max-width:560px){.music-resume-dock{width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center;text-align:center}}
+.youtube-table-player{position:fixed;right:16px;bottom:16px;z-index:30;width:min(320px,calc(100vw - 32px));background:#111920;padding:5px;border:1px solid #657887;border-radius:10px;box-shadow:0 12px 35px #000b}
+.youtube-table-player iframe,.youtube-preview-player iframe{display:block;width:100%;aspect-ratio:16/9;height:auto}
+.youtube-preview-player{max-width:420px;margin:16px auto 0}

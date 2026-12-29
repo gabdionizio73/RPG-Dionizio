@@ -80,6 +80,18 @@ function organizeSpellRow(row) {
   area.parentElement.replaceWith(details);details.append(area);
 }
 const renderCreaturesBeforeOrganizer=renderCreatures;
+function groupCreatedCreatures(html){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  const heading=[...doc.querySelectorAll('.library-heading')].find(item=>item.textContent.includes('Suas criaturas'));
+  const grid=heading?.nextElementSibling;
+  if(!grid?.classList.contains('grid-cards'))return html;
+  const cards=[...grid.querySelectorAll('.creature-card')];
+  if(!cards.length)return html;
+  const groups=new Map();
+  cards.forEach(card=>{const nd=card.querySelector('.nd-tag')?.textContent.trim().replace(/^ND\s*/,'')||'Sem ND';if(!groups.has(nd))groups.set(nd,[]);groups.get(nd).push(card.outerHTML)});
+  grid.outerHTML=[...groups].sort(([a],[b])=>bestiaryNdValue(a)-bestiaryNdValue(b)).map(([nd,list])=>`<section class="bestiary-nd-group"><h3>ND ${esc(nd)} <span>${list.length}</span></h3><div class="grid-cards">${list.join('')}</div></section>`).join('');
+  return doc.body.innerHTML;
+}
 const bestiaryNdValue=value=>String(value).includes('/')?Number(String(value).split('/')[0])/Number(String(value).split('/')[1]):Number(value);
 function bestiarySheet(entry){
   const stat=(label,value)=>value?`<div class="bestiary-field"><strong>${label}</strong><span>${esc(value)}</span></div>`:'';
@@ -88,7 +100,7 @@ function bestiarySheet(entry){
   $('#useBestiarySheet').onclick=()=>openCreature(null,{name:entry.name,nd:entry.nd,type:entry.type,hp:entry.hp,ca:entry.ca,attack:entry.melee||entry.ranged,idea:`${entry.saves||''}\n${entry.speed||''}\n${entry.attributes||''}`});
 }
 renderCreatures=function() {
-  const html=renderCreaturesBeforeOrganizer();
+  const html=groupCreatedCreatures(renderCreaturesBeforeOrganizer());
   if (role!=='mestre'||isGuest)return html;
   const search='<div class="field creature-search"><label for="bestiarySearch">Pesquisar criatura pelo nome</label><input id="bestiarySearch" type="search" placeholder="Digite um nome"></div>';
   const filtered=BESTIARY_ENTRIES.filter(c=>c.nd&&(!creatureFilter||creatureFilter==='todos'||ndBand(c.nd)===creatureFilter)).sort((a,b)=>bestiaryNdValue(a.nd)-bestiaryNdValue(b.nd)||a.name.localeCompare(b.name,'pt-BR'));

@@ -59,7 +59,7 @@ renderTable=function(){
 function rollRequestFromUI(){return {dice:$('#diceSelect')?.value||'d20',mode:$('#rollMode')?.value||'free',characterId:$('#rollCharacter')?.value||''}}
 function calculateRoll(request,username){
   const c=state.characters.find(x=>x.id===request.characterId&&(username===null||x.ownerUsername===username));
-  const mode=String(request.mode||'free'),manual=/^d(4|6|8|12|20|100)$/.test(request.dice)?request.dice:'d20';
+  const mode=String(request.mode||'free'),manual=/^d(?:[2-9]|[1-9]\d{1,2}|1000)$/.test(request.dice)?request.dice:'d20';
   if(mode==='free')return {dice:manual,bonus:0,label:'Dado livre',characterName:c?.name||''};
   if(!c)return null;
   const attribute=mode.match(/^attr:(for|des|con|int|sab|car)$/);

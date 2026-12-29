@@ -21,9 +21,33 @@ function musicSetting(){return state.room?.music || {trackId:'',playing:false,po
 function musicSeconds(m){return m.playing?Math.max(0,(Date.now()-Number(m.startedAt||Date.now()))/1000):Math.max(0,Number(m.position)||0);}
 function localMusicVolume(){const stored=localStorage.getItem('arton-music-volume');if(stored===null)return .22;const n=Number(stored);return Number.isFinite(n)&&n>=0&&n<=1?n:.22;}
 function validAudioLink(value){try{const u=new URL(value);return u.protocol==='https:'&&/\.(mp3|ogg|oga|wav|m4a|aac)(?:$|[?#])/i.test(u.href)}catch{return false}}
+function youtubeId(value){try{const u=new URL(value);if(u.protocol!=='https:')return '';const host=u.hostname.toLowerCase();let id='';if(host==='youtu.be'||host==='www.youtu.be')id=u.pathname.split('/')[1];else if(['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com','www.youtube-nocookie.com'].includes(host)){id=u.pathname==='/watch'?u.searchParams.get('v'):u.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/)?.[1]}return /^[A-Za-z0-9_-]{11}$/.test(id||'')?id:''}catch{return ''}}
+const directAudioLink=validAudioLink;
+validAudioLink=value=>directAudioLink(value)||Boolean(youtubeId(value));
+let youtubePlayer=null,youtubePreview=null,youtubeLoading=null,youtubePlayerTask=null,youtubePreviewTask=null;
+let youtubeErrorShown=false;
+function loadYouTube(){if(window.YT?.Player)return Promise.resolve();if(youtubeLoading)return youtubeLoading;youtubeLoading=new Promise((resolve,reject)=>{const previous=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{previous?.();resolve()};const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.onerror=()=>reject(Error('YouTube indisponível.'));document.head.append(script)});return youtubeLoading}
+async function ensureYouTube(preview=false){
+  await loadYouTube();
+  if(preview&&!document.querySelector('#youtubePreviewDock')){youtubePreview=null;youtubePreviewTask=null}
+  if(preview?youtubePreview:youtubePlayer)return preview?youtubePreview:youtubePlayer;
+  if(preview?youtubePreviewTask:youtubePlayerTask)return preview?youtubePreviewTask:youtubePlayerTask;
+  const key=preview?'youtubePreview':'youtubePlayer';
+  const dock=document.createElement('div');dock.className=preview?'youtube-preview-player':'youtube-table-player';dock.id=key+'Dock';dock.innerHTML=`<div id="${key}"></div>`;
+  (preview?document.querySelector('.music-card'):document.body).append(dock);
+  const task=new Promise(resolve=>new YT.Player(key,{width:320,height:180,playerVars:{playsinline:1,controls:1,origin:location.origin},events:{onReady:event=>resolve(event.target),onError:()=>toast('Este vídeo não permite reprodução incorporada.')}}));
+  if(preview)youtubePreviewTask=task;else youtubePlayerTask=task;
+  const player=await task;
+  if(preview)youtubePreview=player;else youtubePlayer=player;
+  return player;
+}
+function pauseYouTube(){youtubePlayer?.pauseVideo?.();const dock=document.querySelector('#youtubePlayerDock');if(dock)dock.hidden=true}
+async function updateYouTubeMusic(track,m){const id=youtubeId(track.url),player=await ensureYouTube();const dock=document.querySelector('#youtubePlayerDock');if(dock)dock.hidden=false;const current=player.getVideoData?.().video_id;if(current!==id)player.cueVideoById({videoId:id,startSeconds:musicSeconds(m)});player.setVolume(Math.round(localMusicVolume()*100));if(!m.playing){player.pauseVideo();return}if(!tableAudioAllowed){showMusicUnlock();return}const target=musicSeconds(m);if(current===id&&Math.abs((player.getCurrentTime?.()||0)-target)>3)player.seekTo(target,true);if(player.getPlayerState?.()!==YT.PlayerState.PLAYING)player.playVideo()}
 function updateTableAudio(){
   if(!onlineReady)return;
   const m=musicSetting(),track=musicTracks().find(t=>t.id===m.trackId);
+  if(track&&youtubeId(track.url)){tableAudio.pause();updateYouTubeMusic(track,m).catch(()=>{if(!youtubeErrorShown){youtubeErrorShown=true;toast('Não foi possível abrir o vídeo do YouTube.')}});return}
+  pauseYouTube();
   const key=track?.url||'';
   tableAudio.volume=localMusicVolume();
   if(key!==heardMusicKey){tableAudio.pause();heardMusicKey=key;if(key){tableAudio.src=key;tableAudio.load()}else tableAudio.removeAttribute('src');}
@@ -46,7 +70,7 @@ function musicCard(){
   const master=role==='mestre',m=musicSetting(),tracks=musicTracks(),current=tracks.find(t=>t.id===m.trackId);
   return `<section class="card music-card"><h2>Faixas da campanha</h2><p class="field-help">${master?'Escolha a faixa e o ponto de início para todos.':'O mestre escolhe a faixa. Seu volume só muda neste navegador.'}</p>
     <div class="music-row"><strong id="musicNow">${esc(current?.name||'Nenhuma faixa selecionada')}</strong></div>
-    ${master?`<div class="music-row"><select class="select" id="musicTrack" aria-label="Faixa da mesa"><option value="">Sem música</option>${tracks.map(t=>`<option value="${esc(t.id)}" ${t.id===m.trackId?'selected':''}>${esc(t.name)}</option>`).join('')}</select><button type="button" class="button button-outline" id="musicPreview">Prévia</button></div><div class="music-row"><label for="musicMinute">Iniciar em</label><input id="musicMinute" type="number" min="0" max="180" step="1" value="${Math.floor(musicSeconds(m)/60)}" aria-label="Minuto inicial"><span>min</span><button type="button" class="button button-gold" id="musicStart">${m.playing?'Trocar / reiniciar':'Tocar para todos'}</button><button type="button" class="button button-outline" id="musicPause">Pausar</button></div><div class="music-row"><input id="musicName" maxlength="80" placeholder="Nome da faixa" aria-label="Nome da faixa"><input id="musicUrl" type="url" placeholder="Link direto para áudio .mp3, .ogg ou .wav" aria-label="Link direto para áudio"><button type="button" class="button button-outline" id="musicAdd">Adicionar</button></div><div class="music-list">${(state.room.musicTracks||[]).map(t=>`<button type="button" class="plain-button" data-remove-music="${esc(t.id)}" title="Remover faixa">× ${esc(t.name)}</button>`).join('')}</div>`:''}
+    ${master?`<div class="music-row"><select class="select" id="musicTrack" aria-label="Faixa da mesa"><option value="">Sem música</option>${tracks.map(t=>`<option value="${esc(t.id)}" ${t.id===m.trackId?'selected':''}>${esc(t.name)}</option>`).join('')}</select><button type="button" class="button button-outline" id="musicPreview">Prévia</button></div><div class="music-row"><label for="musicMinute">Iniciar em</label><input id="musicMinute" type="number" min="0" max="180" step="1" value="${Math.floor(musicSeconds(m)/60)}" aria-label="Minuto inicial"><span>min</span><button type="button" class="button button-gold" id="musicStart">${m.playing?'Trocar / reiniciar':'Tocar para todos'}</button><button type="button" class="button button-outline" id="musicPause">Pausar</button></div><div class="music-row"><input id="musicName" maxlength="80" placeholder="Nome da faixa" aria-label="Nome da faixa"><input id="musicUrl" type="url" placeholder="Link HTTPS de áudio ou vídeo do YouTube" aria-label="Link de áudio ou YouTube"><button type="button" class="button button-outline" id="musicAdd">Adicionar</button></div><div class="music-list">${(state.room.musicTracks||[]).map(t=>`<button type="button" class="plain-button" data-remove-music="${esc(t.id)}" title="Remover faixa">× ${esc(t.name)}</button>`).join('')}</div>`:''}
     <div class="music-row"><label for="musicVolume">Meu volume</label><input id="musicVolume" type="range" min="0" max="100" value="${Math.round(localMusicVolume()*100)}"><output id="musicVolumeLabel">${Math.round(localMusicVolume()*100)}%</output><button type="button" class="button button-outline" id="musicUnlock" hidden>Ouvir música</button></div></section>`;
 }
 const tableExtrasRender=renderTable;
@@ -68,7 +92,8 @@ function sceneSummary(){
     if(masterSheet)seenMaster.add(masterSheet.id);
     return [{character:masterSheet||creature,token,kind:creature?'creature':'master'}];
   });
-  const npcs=role==='jogador'&&isGuest?(hidden?[]:(state.sceneNpcs||[]).map(character=>({character,token:{id:character.id,dead:character.dead},kind:character.kind}))):localNpcs;
+  const publicNpcs=(state.sceneNpcs?.length?state.sceneNpcs:(state.tokens||[]).filter(token=>token.sceneKind==='master'||token.sceneKind==='creature'||token.creatureId).map(token=>({id:token.id,kind:token.creatureId?'creature':'master',name:token.name||'Figura da cena',portrait:token.portrait||'',hpRatio:1,dead:token.dead})));
+  const npcs=role==='jogador'&&isGuest?(hidden?[]:publicNpcs.map(character=>({character,token:{id:character.id,dead:character.dead},kind:character.kind}))):localNpcs;
   const clamp=value=>Math.max(0,Math.min(1,value));
   const hpColor=ratio=>{
     const stops=[[0,[191,65,63]],[.15,[204,86,70]],[.55,[202,166,82]],[.9,[179,197,112]],[1,[151,199,163]]];
@@ -98,7 +123,7 @@ function sceneSummary(){
     const current=creature?num(token.hp??c.hp):num(c.hp),maximum=Math.max(0,creature?num(token.hpMax??c.hpMax??c.hp):num(c.hpMax));
     const life=master||!isGuest?(maximum?clamp(current/maximum):0):clamp(num(c.hpRatio));
     const dead=Boolean(token.dead),unconscious=!dead&&life<=0;
-    const name=creature&&master?token.name||c.name:c.name;
+    const name=creature?(master?token.name||c.name:`Criatura ${npcs.filter(item=>item.kind==='creature'&&npcs.indexOf(item)<=npcs.findIndex(row=>row.token.id===token.id)).length}`):c.name;
     const portrait=creature&&master?token.portrait||c.portrait:c.portrait;
     const tag=master?'button':'article';
     return `<${tag} ${master?`type="button" data-scene-npc="${esc(token.id)}"`:''} class="scene-character scene-npc ${master?'scene-character-editable':''} ${dead?'is-dead':unconscious?'is-unconscious':''}" style="--scene-hp:${dead?'#080a0c':hpColor(life)};--scene-hp-width:100%" ${master?`aria-label="Editar PV de ${esc(name)}"`:''}>${face({name,portrait},'scene-portrait')}<div class="scene-character-details"><div class="scene-character-heading"><strong title="${esc(name)}">${esc(name)}</strong>${master?`<span class="scene-npc-kind">${creature?'Criatura':'Ficha do mestre'}</span>`:''}</div><div class="scene-meter scene-hp" ${master?`role="progressbar" aria-label="PV de ${esc(name)}" aria-valuemin="0" aria-valuemax="${maximum}" aria-valuenow="${Math.max(0,Math.min(current,maximum))}"`:`role="img" aria-label="Estado dos pontos de vida"`}><div class="scene-meter-fill"></div>${master?`<span>PV ${current}/${maximum}</span>`:''}</div></div></${tag}>`;
@@ -183,18 +208,18 @@ function bindGroupSelection(){
 }
 function bindMusicCard(){
   if(view!=='musica')return;
-  const vol=document.querySelector('#musicVolume');if(vol)vol.oninput=()=>{const n=Number(vol.value)/100;localStorage.setItem('arton-music-volume',String(n));tableAudio.volume=n;document.querySelector('#musicVolumeLabel').textContent=vol.value+'%'};
+  const vol=document.querySelector('#musicVolume');if(vol)vol.oninput=()=>{const n=Number(vol.value)/100;localStorage.setItem('arton-music-volume',String(n));tableAudio.volume=n;youtubePlayer?.setVolume?.(Number(vol.value));youtubePreview?.setVolume?.(Number(vol.value));document.querySelector('#musicVolumeLabel').textContent=vol.value+'%'};
   const unlock=document.querySelector('#musicUnlock');if(unlock)unlock.onclick=()=>{tableAudioAllowed=true;sessionStorage.setItem('arton-audio-enabled','1');updateTableAudio();unlock.hidden=true};
   if(role==='mestre'){
     const select=document.querySelector('#musicTrack');
-    document.querySelector('#musicPreview').onclick=()=>{const track=musicTracks().find(t=>t.id===select.value);if(!track)return toast('Escolha uma faixa para ouvir.');if(previewAudio.src!==new URL(track.url,location.href).href)previewAudio.src=track.url;previewAudio.volume=.22;previewAudio.currentTime=0;previewAudio.play().catch(()=>toast('Não foi possível tocar a prévia. Confira o link.'))};
+    document.querySelector('#musicPreview').onclick=async()=>{const track=musicTracks().find(t=>t.id===select.value);if(!track)return toast('Escolha uma faixa para ouvir.');if(youtubeId(track.url)){previewAudio.pause();const player=await ensureYouTube(true);player.loadVideoById({videoId:youtubeId(track.url),startSeconds:0});player.setVolume(Math.round(localMusicVolume()*100));return}youtubePreview?.pauseVideo?.();if(previewAudio.src!==new URL(track.url,location.href).href)previewAudio.src=track.url;previewAudio.volume=.22;previewAudio.currentTime=0;previewAudio.play().catch(()=>toast('Não foi possível tocar a prévia. Confira o link.'))};
     document.querySelector('#musicStart').onclick=()=>{const track=musicTracks().find(t=>t.id===select.value);if(!track)return toast('Escolha uma faixa.');const pos=Math.max(0,Math.min(10800,Number(document.querySelector('#musicMinute').value)||0))*60;state.room.music={trackId:track.id,playing:true,position:pos,startedAt:Date.now()-pos*1000};previewAudio.pause();tableAudioAllowed=true;sessionStorage.setItem('arton-audio-enabled','1');save();updateTableAudio();render()};
     document.querySelector('#musicPause').onclick=()=>{const m=musicSetting();state.room.music={...m,playing:false,position:musicSeconds(m)};save();updateTableAudio();render()};
-    document.querySelector('#musicAdd').onclick=()=>{const name=document.querySelector('#musicName').value.trim(),url=document.querySelector('#musicUrl').value.trim();if(!name||!validAudioLink(url))return toast('Informe um nome e um link HTTPS direto para .mp3, .ogg ou .wav.');(state.room.musicTracks ||= []).push({id:crypto.randomUUID(),name,url});save();render();toast('Faixa adicionada.')};
+    document.querySelector('#musicAdd').onclick=()=>{const name=document.querySelector('#musicName').value.trim(),url=document.querySelector('#musicUrl').value.trim();if(!name||!validAudioLink(url))return toast('Informe um nome e um link HTTPS de áudio ou YouTube.');(state.room.musicTracks ||= []).push({id:crypto.randomUUID(),name,url});save();render();toast('Faixa adicionada.')};
     document.querySelectorAll('[data-remove-music]').forEach(b=>b.onclick=()=>{const id=b.dataset.removeMusic;state.room.musicTracks=(state.room.musicTracks||[]).filter(t=>t.id!==id);if(state.room.music?.trackId===id)state.room.music={trackId:'',playing:false,position:0,startedAt:0};save();render()});
   }
   updateTableAudio();
 }
 const tableExtrasBind=bindView;
-bindView=function(){tableExtrasBind();if(view==='mesa'){bindGroupSelection();document.querySelectorAll('[data-scene-link]').forEach(b=>b.onclick=()=>{view=b.dataset.sceneLink;location.hash=view;render()});document.querySelectorAll('[data-scene-character]').forEach(b=>b.onclick=()=>openSceneVitals(b.dataset.sceneCharacter));document.querySelectorAll('[data-scene-npc]').forEach(b=>b.onclick=()=>openSceneNpcVitals(b.dataset.sceneNpc))}if(view==='musica')bindMusicCard();else previewAudio.pause()};
+bindView=function(){tableExtrasBind();if(view==='mesa'){bindGroupSelection();document.querySelectorAll('[data-scene-link]').forEach(b=>b.onclick=()=>{view=b.dataset.sceneLink;location.hash=view;render()});document.querySelectorAll('[data-scene-character]').forEach(b=>b.onclick=()=>openSceneVitals(b.dataset.sceneCharacter));document.querySelectorAll('[data-scene-npc]').forEach(b=>b.onclick=()=>openSceneNpcVitals(b.dataset.sceneNpc))}if(view==='musica')bindMusicCard();else {previewAudio.pause();youtubePreview?.pauseVideo?.()}};
 setInterval(()=>{if(!onlineReady)return;updateTableAudio();if(view==='musica'){const m=musicSetting();const minute=document.querySelector('#musicNow');if(minute&&m.trackId){const t=musicTracks().find(x=>x.id===m.trackId);minute.textContent=(t?.name||'Faixa removida')+' · '+Math.floor(musicSeconds(m)/60)+':'+String(Math.floor(musicSeconds(m)%60)).padStart(2,'0')}}},1000);

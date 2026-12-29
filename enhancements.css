@@ -215,6 +215,7 @@
 .roll-entry.gold-roll{background:linear-gradient(90deg,#76541d66,transparent);border-left:3px solid #e8bf64;padding-left:9px}
 .roll-entry.gold-roll strong,.roll-entry.gold-roll b{color:#ffdb7f;text-shadow:0 0 9px #f0ad4599}
 .map-token.active-turn-token{z-index:8;outline:3px solid #ffd577;outline-offset:3px;animation:active-turn-glow 1.3s ease-in-out infinite}
+.turn-origin-ghost{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(var(--token-grid-cell,45px)*var(--token-squares,1));height:calc(var(--token-grid-cell,45px)*var(--token-squares,1));border:2px dashed #b9d9ef;background:#8bbbd54d;border-radius:50%;box-shadow:0 0 18px #8bbbd58a;pointer-events:none}
 @keyframes active-turn-glow{0%,100%{box-shadow:0 0 0 4px #ffd57788,0 0 15px #ffcb69aa}50%{box-shadow:0 0 0 12px #ffd57700,0 0 28px #ffcb69}}
 @media(prefers-reduced-motion:reduce){.map-token.active-turn-token{animation:none}}
 .combat-row.dead-combat{opacity:.6}
